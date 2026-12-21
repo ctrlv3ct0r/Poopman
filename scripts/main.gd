@@ -110,7 +110,6 @@ func _process(delta: float) -> void:
         timer_label.text = "!!!  %.1f" % maxf(alarm_left, 0.0)
         if alarm_left <= 0.0:
             _game_over("Ты не успел добежать. Мама открыла дверь.")
-    elif phase == Phase.WAIT:
         feed_auto_left -= delta
         if feed_auto_left <= 0.0:
             _next_news_card()
@@ -372,21 +371,21 @@ func _show_wait() -> void:
     status_label.text = "Свайп вверх — следующая новость"
     # Bounds align the UI to the actual glass display in the 468x832 source photo.
     var phone := Control.new()
-    phone.position = Vector2(166, 207)
-    phone.size = Vector2(286, 579)
+    phone.position = Vector2(137, 176)
+    phone.size = Vector2(326, 640)
     phone.clip_contents = true
     phone.mouse_filter = Control.MOUSE_FILTER_IGNORE
     action_layer.add_child(phone)
     var feed_header := Label.new()
-    feed_header.position = Vector2(10, 7)
-    feed_header.size = Vector2(264, 28)
+    feed_header.position = Vector2(14, 12)
+    feed_header.size = Vector2(298, 32)
     feed_header.text = "ЛЕНТА  •  СЕГОДНЯ"
     feed_header.add_theme_font_size_override("font_size", 15)
     feed_header.add_theme_color_override("font_color", Color("#e8edf4"))
     phone.add_child(feed_header)
     feed_column = VBoxContainer.new()
-    feed_column.position = Vector2(8, 39)
-    feed_column.size = Vector2(270, 530)
+    feed_column.position = Vector2(12, 52)
+    feed_column.size = Vector2(302, 570)
     feed_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
     phone.add_child(feed_column)
     _append_news_card()
@@ -418,7 +417,7 @@ func _append_news_card() -> void:
     feed_count += 1
     var card := Panel.new()
     card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    card.custom_minimum_size = Vector2(254, 510)
+    card.custom_minimum_size = Vector2(286, 566)
     var style := StyleBoxFlat.new()
     style.bg_color = Color("#18212c")
     style.bg_color.a = 0.96
@@ -431,15 +430,15 @@ func _append_news_card() -> void:
     card.add_theme_stylebox_override("panel", style)
     feed_column.add_child(card)
     var category := Label.new()
-    category.position = Vector2(14, 14)
-    category.size = Vector2(226, 24)
+    category.position = Vector2(16, 16)
+    category.size = Vector2(254, 26)
     category.text = str(story.category).to_upper() + "   •   " + str(story.date)
     category.add_theme_font_size_override("font_size", 11)
     category.add_theme_color_override("font_color", Color("#ffad78"))
     card.add_child(category)
     var headline := Label.new()
-    headline.position = Vector2(14, 48)
-    headline.size = Vector2(226, 130)
+    headline.position = Vector2(16, 52)
+    headline.size = Vector2(254, 142)
     headline.text = str(story.headline)
     headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     headline.add_theme_font_size_override("font_size", 17)
@@ -447,13 +446,13 @@ func _append_news_card() -> void:
     headline.add_theme_constant_override("line_spacing", 4)
     card.add_child(headline)
     var separator := ColorRect.new()
-    separator.position = Vector2(14, 188)
-    separator.size = Vector2(226, 2)
+    separator.position = Vector2(16, 204)
+    separator.size = Vector2(254, 2)
     separator.color = Color("#465260")
     card.add_child(separator)
     var body := Label.new()
-    body.position = Vector2(14, 205)
-    body.size = Vector2(226, 190)
+    body.position = Vector2(16, 222)
+    body.size = Vector2(254, 218)
     body.text = str(story.body)
     body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     body.add_theme_font_size_override("font_size", 13)
@@ -461,15 +460,15 @@ func _append_news_card() -> void:
     body.add_theme_constant_override("line_spacing", 4)
     card.add_child(body)
     var footer := Label.new()
-    footer.position = Vector2(14, 408)
-    footer.size = Vector2(226, 24)
+    footer.position = Vector2(16, 454)
+    footer.size = Vector2(254, 24)
     footer.text = str(story.source) + "   •   " + str(story.tag)
     footer.add_theme_font_size_override("font_size", 10)
     footer.add_theme_color_override("font_color", Color("#9aa7b5"))
     card.add_child(footer)
     var counter := Label.new()
-    counter.position = Vector2(14, 443)
-    counter.size = Vector2(226, 22)
+    counter.position = Vector2(16, 496)
+    counter.size = Vector2(254, 22)
     counter.text = "НОВОСТЬ №%d  •  СВАЙП ДЛЯ ПРОДОЛЖЕНИЯ" % feed_count
     counter.add_theme_font_size_override("font_size", 9)
     counter.add_theme_color_override("font_color", Color("#ffad78"))
@@ -503,7 +502,7 @@ func _enter_toilet() -> void:
     title_label.text = "POOPMAN  /  СРОЧНО"
     timer_label.text = "0 / %d" % required_taps
     status_label.text = "Нажимай. Не останавливайся."
-    poop_button = _make_button("💩\nЖМИ", Rect2(180, 390, 180, 180), _poop_press, true)
+    poop_button = _make_button("💩\nЖМИ", Rect2(180, 260, 180, 180), _poop_press, true)
     for state_name in ["normal", "hover", "pressed"]:
         var round_style := StyleBoxFlat.new()
         round_style.bg_color = Color("#d65a32") if state_name != "pressed" else Color("#a83d27")
@@ -555,7 +554,7 @@ func _show_cleaning() -> void:
     clean_progress = 0.0
     clean_swipe_active = false
     _clear_layer()
-    _set_scene("res://assets/clean.png" if ResourceLoader.exists("res://assets/clean.png") else "res://assets/toilet_pov.svg")
+    _set_scene("res://assets/toilet_pov.svg")
     title_label.text = "ФИНАЛЬНЫЙ ЭТАП  /  CLEAN"
     timer_label.text = "ВЫБЕРИ ИНСТРУМЕНТ"
     status_label.text = "Выбери инструмент. У каждого свой способ очистки."
@@ -570,15 +569,31 @@ func _add_dirt_overlay(tool_key: String) -> void:
     clean_tool_key = tool_key
     dirt_spots.clear()
     clean_spots_total = 0
-    dirt_image = Image.load_from_file("res://assets/clean.png")
-    if dirt_image == null or dirt_image.is_empty():
-        return
-    dirt_image.convert(Image.FORMAT_RGBA8)
+    # Transparent dirt-only texture. The toilet background remains untouched.
+    dirt_image = Image.create(540, 960, false, Image.FORMAT_RGBA8)
+    dirt_image.fill(Color(0, 0, 0, 0))
     dirt_total_pixels = 0
     dirt_removed_pixels = 0
-    for y in range(dirt_image.get_height()):
-        for x in range(dirt_image.get_width()):
-            if dirt_image.get_pixel(x, y).a > 0.02:
+    var stain_rng := RandomNumberGenerator.new()
+    stain_rng.randomize()
+    for cluster in range(34):
+        var cx := stain_rng.randf_range(210.0, 330.0)
+        var cy := stain_rng.randf_range(675.0, 815.0)
+        var rx := stain_rng.randf_range(8.0, 27.0)
+        var ry := stain_rng.randf_range(7.0, 23.0)
+        for py in range(maxi(0, int(cy - ry)), mini(960, int(cy + ry) + 1)):
+            for px in range(maxi(0, int(cx - rx)), mini(540, int(cx + rx) + 1)):
+                var dx := (float(px) - cx) / rx
+                var dy := (float(py) - cy) / ry
+                var d := dx * dx + dy * dy
+                if d <= 1.0:
+                    var alpha := clampf((1.0 - d) * stain_rng.randf_range(0.35, 0.85), 0.08, 0.78)
+                    var old := dirt_image.get_pixel(px, py)
+                    old = Color(0.28, 0.12, 0.045, maxf(old.a, alpha))
+                    dirt_image.set_pixel(px, py, old)
+    for py in range(960):
+        for px in range(540):
+            if dirt_image.get_pixel(px, py).a > 0.02:
                 dirt_total_pixels += 1
     dirt_texture = ImageTexture.create_from_image(dirt_image)
     dirt_canvas = TextureRect.new()
@@ -588,14 +603,8 @@ func _add_dirt_overlay(tool_key: String) -> void:
     dirt_canvas.stretch_mode = TextureRect.STRETCH_SCALE
     dirt_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
     action_layer.add_child(dirt_canvas)
-    clean_cursor = TextureRect.new()
-    clean_cursor.texture = load("res://assets/clean_cursor_" + tool_key + ".svg")
-    clean_cursor.size = Vector2(112, 112)
-    clean_cursor.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    clean_cursor.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-    clean_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    clean_cursor.visible = false
-    action_layer.add_child(clean_cursor)
+    # No hand/brush cursor sprite: cleaning is performed directly by touch.
+    clean_cursor = null
 
 func _choose_tool(tool: String, tool_key: String) -> void:
     clean_tool = tool
@@ -649,9 +658,6 @@ func _erase_dirt(point: Vector2, radius: float) -> int:
 func _clean_scrub(point: Vector2) -> void:
     if phase != Phase.CLEAN or clean_tool == "":
         return
-    if clean_cursor:
-        clean_cursor.visible = true
-        clean_cursor.position = point - clean_cursor.size * 0.5
     var radius := 36.0
     match clean_tool_key:
         "toothbrush":
