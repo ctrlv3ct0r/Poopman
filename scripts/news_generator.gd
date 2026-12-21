@@ -9,7 +9,7 @@ const SUBJECTS = [
 	"невидимый сосед", "торшер", "карманный хомяк", "автомат с газировкой",
 	"парк аттракционов", "чемодан на колёсах", "домашний тапок", "почтовый ящик"
 ]
-const ACTIONS = [
+const QUALIFIERS = [\n\t"неожиданно", "по секретным данным", "впервые в истории", "после долгих переговоров",\n\t"без лишнего шума", "при поддержке соседей", "в экспериментальном режиме",\n\t"вопреки прогнозам", "с опозданием на три дня", "по просьбе жильцов",\n\t"в праздничной обстановке", "после короткого совещания", "с научным подходом",\n\t"под аплодисменты прохожих", "в присутствии комиссии", "совершенно случайно"\n]\nconst ACTIONS = [
 	"открыл школу хороших манер", "потребовал отдельную парковку",
 	"победил в городском конкурсе", "случайно стал мэром подъезда",
 	"запустил собственный подкаст", "объявил перемирие с пылью",
@@ -63,7 +63,7 @@ func next_story() -> Dictionary:
 		var subject: String = SUBJECTS[rng.randi_range(0, SUBJECTS.size() - 1)]
 		var action: String = ACTIONS[rng.randi_range(0, ACTIONS.size() - 1)]
 		var place: String = PLACES[rng.randi_range(0, PLACES.size() - 1)]
-		headline = "%s %s %s" % [subject.capitalize(), action, place]
+		var qualifier: String = QUALIFIERS[rng.randi_range(0, QUALIFIERS.size() - 1)]\n\t\theadline = "%s %s %s %s" % [subject.capitalize(), qualifier, action, place]
 		if not used.has(headline):
 			used[headline] = true
 			break
