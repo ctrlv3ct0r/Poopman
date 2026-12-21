@@ -13,7 +13,7 @@ var wait_left := 0.0
 var wait_total := 0
 var alarm_left := 3.0
 var poop_taps := 0
-var required_taps := 40
+var required_taps := 18
 var clean_progress := 0.0
 var clean_tool := ""
 var cycle := 1
@@ -32,6 +32,10 @@ var food_auras: Array[TextureRect] = []
 const FOOD_SPRITES := ["milk", "pickles", "coffee", "prunes", "banana", "rice", "oatmeal", "cheese"]
 var rng := RandomNumberGenerator.new()
 var feed_count := 0
+var feed_auto_left := 0.0
+var feed_interval := 2.8
+var poop_button: Button
+var poop_flash: ColorRect
 var swipe_start := Vector2.ZERO
 var swipe_tracking := false
 var scene_tween: Tween
@@ -101,6 +105,11 @@ func _process(delta: float) -> void:
         timer_label.text = "!!!  %.1f" % maxf(alarm_left, 0.0)
         if alarm_left <= 0.0:
             _game_over("Ты не успел добежать. Мама открыла дверь.")
+    elif phase == Phase.WAIT:
+        feed_auto_left -= delta
+        if feed_auto_left <= 0.0:
+            _next_news_card()
+            feed_auto_left = feed_interval
     elif phase == Phase.TOILET:
         timer_label.text = "%d / %d" % [poop_taps, required_taps]
     elif phase == Phase.CLEAN:
@@ -218,8 +227,12 @@ func _show_eat() -> void:
     fridge_stock.clear()
     # The fridge illustration is a fixed, readable set of eight real food objects.
     # Keep visual objects and their hit areas mapped to the same product labels.
+    var pool: Array[int] = []
+    for i in range(FOOD.size()):
+        pool.append(i)
+    pool.shuffle()
     for i in range(8):
-        fridge_stock.append(i)
+        fridge_stock.append(pool[i])
     _clear_layer()
     _set_scene("res://assets/eat.png" if ResourceLoader.exists("res://assets/eat.png") else "res://assets/fridge_pov.svg")
     title_label.text = "POOPMAN  /  ХОЛОДИЛЬНИК"
@@ -229,7 +242,7 @@ func _show_eat() -> void:
     for slot in range(8):
         var food_id: int = fridge_stock[slot]
         var pos: Vector2 = FOOD_POS[slot]
-        var sprite_path: String = "res://assets/sprites/" + str(FOOD_SPRITES[slot]) + ".svg"
+        var sprite_path: String = "res://assets/sprites/" + str(FOOD_SPRITES[food_id]) + ".svg" if food_id < FOOD_SPRITES.size() else ""
         var aura := TextureRect.new()
         if not use_photo_fridge and ResourceLoader.exists("res://assets/sprites/aura.svg"):
             aura.texture = load("res://assets/sprites/aura.svg")
@@ -253,8 +266,8 @@ func _show_eat() -> void:
             action_layer.add_child(food_sprite)
         food_sprites.append(food_sprite)
         var hot := Button.new()
-        hot.position = pos - Vector2(48, 54)
-        hot.size = Vector2(96, 112)
+        hot.position = pos - Vector2(61, 76)
+        hot.size = Vector2(122, 152)
         hot.text = ""
         hot.flat = true
         hot.toggle_mode = true
@@ -309,8 +322,9 @@ func _eat_food() -> void:
         return
     chosen_food = selected_food.duplicate()
     var combo := _combo_level()
-    wait_total = rng.randi_range(5, 15)
-    required_taps = clampi(90 - combo * 13 + rng.randi_range(-4, 4), 6, 100)
+    wait_total = clampi(8 + combo * 2 + rng.randi_range(-2, 3), 6, 22)
+    feed_interval = clampf(3.8 - float(combo) * 0.42, 1.25, 3.8)
+    required_taps = clampi(35 - combo * 4 + rng.randi_range(-2, 2), 7, 35)
     _show_wait()
 
 func _combo_level() -> int:
@@ -332,6 +346,7 @@ func _show_wait() -> void:
     phase = Phase.WAIT
     wait_left = float(wait_total)
     feed_count = 0
+    feed_auto_left = feed_interval
     _clear_layer()
     _set_scene("res://assets/wait.png" if ResourceLoader.exists("res://assets/wait.png") else "res://assets/sofa_pov.svg")
     title_label.text = "POOPMAN  /  ЛЕНТА"
@@ -356,6 +371,7 @@ func _show_wait() -> void:
 func _next_news_card() -> void:
     if phase != Phase.WAIT or feed_column == null:
         return
+    feed_auto_left = feed_interval
     for child in feed_column.get_children():
         child.queue_free()
     _append_news_card()
@@ -462,7 +478,7 @@ func _enter_toilet() -> void:
     title_label.text = "POOPMAN  /  СРОЧНО"
     timer_label.text = "0 / %d" % required_taps
     status_label.text = "Нажимай. Не останавливайся."
-    var poop_button := _make_button("POOP", Rect2(185, 738, 170, 170), _poop_press, true)
+    poop_button = _make_button("💩\nЖМИ", Rect2(180, 390, 180, 180), _poop_press, true)
     for state_name in ["normal", "hover", "pressed"]:
         var round_style := StyleBoxFlat.new()
         round_style.bg_color = Color("#d65a32") if state_name != "pressed" else Color("#a83d27")
@@ -476,7 +492,13 @@ func _enter_toilet() -> void:
         round_style.border_width_bottom = 10
         round_style.border_color = Color("#ffcf83")
         poop_button.add_theme_stylebox_override(state_name, round_style)
-    poop_button.add_theme_font_size_override("font_size", 30)
+    poop_button.add_theme_font_size_override("font_size", 28)
+    poop_button.pivot_offset = poop_button.size * 0.5
+    poop_flash = ColorRect.new()
+    poop_flash.color = Color(0.85, 0.04, 0.04, 0.0)
+    poop_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    poop_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    action_layer.add_child(poop_flash)
     poop_button.add_theme_color_override("font_shadow_color", Color("#5b2118"))
     poop_button.add_theme_constant_override("shadow_offset_y", 2)
 
@@ -484,11 +506,19 @@ func _poop_press() -> void:
     if phase != Phase.TOILET:
         return
     poop_taps += 1
-    for child in action_layer.get_children():
-        if child is Button and child.text == "POOP":
-            var punch := create_tween()
-            punch.tween_property(child, "scale", Vector2(0.94, 0.94), 0.05)
-            punch.tween_property(child, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    if is_instance_valid(poop_button):
+        var punch := create_tween()
+        punch.tween_property(poop_button, "scale", Vector2(0.91, 0.91), 0.045)
+        punch.tween_property(poop_button, "scale", Vector2.ONE, 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    background.position = Vector2(rng.randf_range(-5, 5), rng.randf_range(-4, 4))
+    var shake := create_tween()
+    shake.tween_property(background, "position", Vector2.ZERO, 0.12)
+    Input.vibrate_handheld(35)
+    if required_taps - poop_taps <= 2:
+        var red := create_tween().set_loops(2)
+        red.tween_property(poop_flash, "color:a", 0.20, 0.18)
+        red.tween_property(poop_flash, "color:a", 0.04, 0.18)
+        poop_button.modulate = Color("#ffb0a5")
     timer_label.text = "%d / %d" % [poop_taps, required_taps]
     if poop_taps >= required_taps:
         _show_cleaning()
