@@ -36,6 +36,11 @@ var feed_auto_left := 0.0
 var feed_interval := 2.8
 var poop_button: Button
 var poop_flash: ColorRect
+var dirt_image: Image
+var dirt_texture: ImageTexture
+var dirt_canvas: TextureRect
+var dirt_total_pixels := 0
+var dirt_removed_pixels := 0
 var swipe_start := Vector2.ZERO
 var swipe_tracking := false
 var scene_tween: Tween
@@ -545,7 +550,25 @@ func _add_dirt_overlay(tool_key: String) -> void:
     clean_tool_key = tool_key
     dirt_spots.clear()
     clean_spots_total = 0
-    var stain_texture: Texture2D = load("res://assets/clean_stain.svg")
+    dirt_image = Image.load_from_file("res://assets/clean.png")
+    if dirt_image == null or dirt_image.is_empty():
+        return
+    dirt_image.convert(Image.FORMAT_RGBA8)
+    dirt_total_pixels = 0
+    dirt_removed_pixels = 0
+    for y in range(dirt_image.get_height()):
+        for x in range(dirt_image.get_width()):
+            if dirt_image.get_pixel(x, y).a > 0.02:
+                dirt_total_pixels += 1
+    dirt_texture = ImageTexture.create_from_image(dirt_image)
+    dirt_canvas = TextureRect.new()
+    dirt_canvas.texture = dirt_texture
+    dirt_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    dirt_canvas.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    dirt_canvas.stretch_mode = TextureRect.STRETCH_SCALE
+    dirt_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    action_layer.add_child(dirt_canvas)
+    return
     var columns := 6
     var rows := 5
     var spot_size := Vector2(54, 54)
@@ -586,7 +609,7 @@ func _choose_tool(tool: String, tool_key: String) -> void:
     clean_progress = 0.0
     clean_swipe_active = false
     _clear_layer()
-    _set_scene("res://assets/clean.png" if ResourceLoader.exists("res://assets/clean.png") else "res://assets/toilet_pov.svg")
+    _set_scene("res://assets/toilet_pov.svg")
     _add_dirt_overlay(tool_key)
     title_label.text = "CLEAN  /  " + tool.to_upper()
     timer_label.text = "ЧИСТОТА  0%"
@@ -604,6 +627,31 @@ func _choose_tool(tool: String, tool_key: String) -> void:
     action_layer.add_child(tool_hint)
     _make_button("СМЕНИТЬ ИНСТРУМЕНТ", Rect2(70, 790, 400, 68), _show_cleaning)
 
+func _erase_dirt(point: Vector2, radius: float) -> int:
+    if dirt_image == null or dirt_canvas == null:
+        return 0
+    var w := dirt_image.get_width()
+    var h := dirt_image.get_height()
+    var px := int(point.x / maxf(size.x, 1.0) * w)
+    var py := int(point.y / maxf(size.y, 1.0) * h)
+    var rx := maxi(2, int(radius / maxf(size.x, 1.0) * w))
+    var ry := maxi(2, int(radius / maxf(size.y, 1.0) * h))
+    var removed := 0
+    for y in range(maxi(0, py - ry), mini(h, py + ry + 1)):
+        for x in range(maxi(0, px - rx), mini(w, px + rx + 1)):
+            var dx := float(x - px) / float(rx)
+            var dy := float(y - py) / float(ry)
+            if dx * dx + dy * dy <= 1.0:
+                var c := dirt_image.get_pixel(x, y)
+                if c.a > 0.02:
+                    c.a = 0.0
+                    dirt_image.set_pixel(x, y, c)
+                    removed += 1
+    if removed > 0:
+        dirt_removed_pixels += removed
+        dirt_texture.update(dirt_image)
+    return removed
+
 func _clean_scrub(point: Vector2) -> void:
     if phase != Phase.CLEAN or clean_tool == "":
         return
@@ -620,21 +668,11 @@ func _clean_scrub(point: Vector2) -> void:
             radius = 32.0
         "fork":
             radius = 19.0
-    var removed := 0
-    for spot in dirt_spots:
-        if is_instance_valid(spot) and spot.visible:
-            var center := spot.position + spot.size * 0.5
-            if center.distance_to(point) <= radius + spot.size.x * 0.18:
-                spot.visible = false
-                removed += 1
+    var removed := _erase_dirt(point, radius)
     if removed > 0:
-        var remaining := 0
-        for spot in dirt_spots:
-            if is_instance_valid(spot) and spot.visible:
-                remaining += 1
-        clean_progress = 1.0 - float(remaining) / float(maxi(clean_spots_total, 1))
+        clean_progress = float(dirt_removed_pixels) / float(maxi(dirt_total_pixels, 1))
         timer_label.text = "ЧИСТОТА  %d%%" % int(clean_progress * 100.0)
-        if remaining == 0:
+        if clean_progress >= 0.985:
             if clean_tool == "Вилка":
                 status_label.text = "СЕКРЕТ РАСКРЫТ. Вилкой тоже можно..."
             _cycle_complete()
