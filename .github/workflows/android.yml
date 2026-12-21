@@ -25,7 +25,14 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Install Android packages
-        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Create Android debug keystore
+        run: |
+          mkdir -p ~/.android
+          keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Download Godot
         run: |
@@ -41,12 +48,14 @@ jobs:
         run: |
           GODOT=$(find godot -type f -name 'Godot*' | head -1)
           chmod +x "$GODOT"
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
           "$GODOT" --headless --editor --path . --quit
 
       - name: Export APK
         run: |
           GODOT=$(find godot -type f -name 'Godot*' | head -1)
           mkdir -p build
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
           "$GODOT" --headless --path . --export-debug "Android" build/Poopman.apk
 
       - name: Upload APK
