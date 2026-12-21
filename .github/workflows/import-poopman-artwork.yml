@@ -1,0 +1,37 @@
+name: Import Poopman artwork
+on:
+  push:
+    paths:
+      - '.github/workflows/import-poopman-artwork.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download artwork
+        env:
+          U1: 'https://d2jqrm6oza8nb6.cloudfront.net/datasets/20fa473a-baa0-4a14-890c-cfd3becd184d.png?_jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJrZXlIYXNoIjoiZjk4ODgwZGQ2MmFhMjFkMCIsImJ1Y2tldCI6InJ1bndheS1kYXRhc2V0cyIsInN0YWdlIjoicHJvZCIsImV4cCI6MTc5ODAzMTA2OX0.sNl1w4xZEVR22hArMIvk0AeTlNfxjs4fBL7n4JBrkIs'
+          U2: 'https://d2jqrm6oza8nb6.cloudfront.net/datasets/c64a2695-7c51-4726-ae86-e510177e54b4.png?_jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJrZXlIYXNoIjoiNjAwMDgwODYyZTZkNjZiNiIsImJ1Y2tldCI6InJ1bndheS1kYXRhc2V0cyIsInN0YWdlIjoicHJvZCIsImV4cCI6MTc5ODA0NzIzOH0.ojfAhMxr-oiBJOK68QaBuCfEDt6vyQoPnbRoPGOItI0'
+          U3: 'https://d2jqrm6oza8nb6.cloudfront.net/datasets/bb3a761f-e07e-40c6-9f69-cad57f7462eb.png?_jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJrZXlIYXNoIjoiZGJmNTM2Y2M0YTQ3MWM3NCIsImJ1Y2tldCI6InJ1bndheS1kYXRhc2V0cyIsInN0YWdlIjoicHJvZCIsImV4cCI6MTc5ODAzNDI1Mn0.U3OLRfGXHiJoCPJBRN_G1nHkunb59Jj5ESwM19TthG0'
+          U4: 'https://d2jqrm6oza8nb6.cloudfront.net/datasets/abe647c9-0810-4e48-ad51-cf9ec616a760.png?_jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJrZXlIYXNoIjoiZGQ3MmVkMTRmMGFiZjIwMyIsImJ1Y2tldCI6InJ1bndheS1kYXRhc2V0cyIsImV4cCI6MTc5Nzk5NDEzMn0.S5KOF_CfaXJxbM3wy0hSdiWsgpdfmDETZLYUQyiqoGA'
+          U5: 'https://d2jqrm6oza8nb6.cloudfront.net/datasets/8ef4d567-266f-4e07-a047-74998ea4d052.png?_jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJrZXlIYXNoIjoiYTMyYjcwODE2YWUwNjdhNCIsImJ1Y2tldCI6InJ1bndheS1kYXRhc2V0cyIsImV4cCI6MTc5ODAxOTQ1N30.G2jhTBfgJFI-GXe6l2zdi1FeckUmR8lYA1_xJwVC2BI'
+        run: |
+          mkdir -p assets/art_reference
+          python - <<'PY'
+          import os,urllib.request
+          for i in range(1,6):
+            req=urllib.request.Request(os.environ[f'U{i}'],headers={'User-Agent':'Poopman-art-import'})
+            with urllib.request.urlopen(req,timeout=60) as r: data=r.read()
+            if not data.startswith(b'\x89PNG\r\n\x1a\n'): raise SystemExit(f'Invalid PNG {i}')
+            open(f'assets/art_reference/reference_{i}.png','wb').write(data)
+          PY
+      - name: Commit imported artwork
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/art_reference
+          git commit -m 'Add Poopman visual reference artwork'
+          git push
