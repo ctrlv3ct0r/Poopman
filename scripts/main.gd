@@ -211,12 +211,15 @@ func _show_eat() -> void:
         clear.border_width_bottom = 0
         hot.add_theme_stylebox_override("normal", clear)
         var selected := clear.duplicate()
-        selected.bg_color = Color(1, 0.83, 0.25, 0.22)
-        selected.border_width_left = 3
-        selected.border_width_right = 3
-        selected.border_width_top = 3
-        selected.border_width_bottom = 3
-        selected.border_color = Color("#ffd166")
+        selected.bg_color = Color(1, 0.72, 0.12, 0.18)
+        selected.border_width_left = 4
+        selected.border_width_right = 4
+        selected.border_width_top = 4
+        selected.border_width_bottom = 4
+        selected.border_color = Color("#ffe28a")
+        selected.shadow_color = Color(1.0, 0.58, 0.08, 0.95)
+        selected.shadow_size = 22
+        selected.shadow_offset = Vector2.ZERO
         hot.add_theme_stylebox_override("pressed", selected)
         hot.toggled.connect(func(on: bool): _toggle_food(food_id, on))
         action_layer.add_child(hot)
@@ -235,6 +238,12 @@ func _toggle_food(index: int, on: bool) -> void:
     else:
         selected_food.erase(index)
     status_label.text = "Нажимай на продукты внутри холодильника • выбрано %d/5" % selected_food.size()
+    if on:
+        for slot in range(food_hotspots.size()):
+            if food_button_ids[slot] == index:
+                var pulse := create_tween()
+                pulse.tween_property(food_hotspots[slot], "scale", Vector2(1.10, 1.10), 0.12)
+                pulse.tween_property(food_hotspots[slot], "scale", Vector2.ONE, 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _eat_food() -> void:
     if selected_food.is_empty():
@@ -380,6 +389,9 @@ func _start_alarm() -> void:
     flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
     action_layer.add_child(flash)
+    var alarm_tween := create_tween().set_loops()
+    alarm_tween.tween_property(flash, "color:a", 0.08, 0.24)
+    alarm_tween.tween_property(flash, "color:a", 0.34, 0.24)
     _make_button("БЕЖАТЬ!", Rect2(70, 770, 400, 100), _enter_toilet, true)
 
 func _enter_toilet() -> void:
@@ -398,6 +410,11 @@ func _poop_press() -> void:
     if phase != Phase.TOILET:
         return
     poop_taps += 1
+    for child in action_layer.get_children():
+        if child is Button and child.text == "POOP":
+            var punch := create_tween()
+            punch.tween_property(child, "scale", Vector2(0.94, 0.94), 0.05)
+            punch.tween_property(child, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     timer_label.text = "%d / %d" % [poop_taps, required_taps]
     if poop_taps >= required_taps:
         _show_cleaning()
