@@ -259,6 +259,7 @@ func _show_wait() -> void:
     feed_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
     phone.add_child(feed_scroll)
     feed_column = VBoxContainer.new()
+    feed_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
     feed_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     feed_column.add_theme_constant_override("separation", 12)
     feed_scroll.add_child(feed_column)
