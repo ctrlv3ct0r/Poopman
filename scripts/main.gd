@@ -221,7 +221,7 @@ func _show_eat() -> void:
     for i in range(8):
         fridge_stock.append(i)
     _clear_layer()
-    _set_scene(ResourceLoader.exists("res://assets/eat.png") ? "res://assets/eat.png" : "res://assets/fridge_pov.svg")
+    _set_scene("res://assets/eat.png" if ResourceLoader.exists("res://assets/eat.png") else "res://assets/fridge_pov.svg")
     title_label.text = "POOPMAN  /  ХОЛОДИЛЬНИК"
     timer_label.text = "ЦИКЛ %02d" % cycle
     status_label.text = "Нажимай на продукты внутри холодильника • выбрано 0/5"
@@ -333,7 +333,7 @@ func _show_wait() -> void:
     wait_left = float(wait_total)
     feed_count = 0
     _clear_layer()
-    _set_scene(ResourceLoader.exists("res://assets/wait.png") ? "res://assets/wait.png" : "res://assets/sofa_pov.svg")
+    _set_scene("res://assets/wait.png" if ResourceLoader.exists("res://assets/wait.png") else "res://assets/sofa_pov.svg")
     title_label.text = "POOPMAN  /  ЛЕНТА"
     timer_label.text = "ЛИСТАЙ • %02d сек" % wait_total
     status_label.text = "Свайп вверх — следующая новость"
@@ -458,7 +458,7 @@ func _enter_toilet() -> void:
     phase = Phase.TOILET
     poop_taps = 0
     _clear_layer()
-    _set_scene(ResourceLoader.exists("res://assets/poop.png") ? "res://assets/poop.png" : "res://assets/toilet_pov.svg")
+    _set_scene("res://assets/poop.png" if ResourceLoader.exists("res://assets/poop.png") else "res://assets/toilet_pov.svg")
     title_label.text = "POOPMAN  /  СРОЧНО"
     timer_label.text = "0 / %d" % required_taps
     status_label.text = "Нажимай. Не останавливайся."
@@ -500,7 +500,7 @@ func _show_cleaning() -> void:
     clean_progress = 0.0
     clean_swipe_active = false
     _clear_layer()
-    _set_scene(ResourceLoader.exists("res://assets/clean.png") ? "res://assets/clean.png" : "res://assets/toilet_pov.svg")
+    _set_scene("res://assets/clean.png" if ResourceLoader.exists("res://assets/clean.png") else "res://assets/toilet_pov.svg")
     title_label.text = "ФИНАЛЬНЫЙ ЭТАП  /  CLEAN"
     timer_label.text = "ВЫБЕРИ ИНСТРУМЕНТ"
     status_label.text = "Выбери инструмент. У каждого свой способ очистки."
