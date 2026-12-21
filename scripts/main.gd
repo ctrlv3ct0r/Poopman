@@ -228,7 +228,7 @@ func _show_eat() -> void:
     for slot in range(8):
         var food_id: int = fridge_stock[slot]
         var pos: Vector2 = FOOD_POS[slot]
-        var sprite_path := "res://assets/sprites/" + FOOD_SPRITES[slot] + ".svg"
+        var sprite_path: String = "res://assets/sprites/" + str(FOOD_SPRITES[slot]) + ".svg"
         var aura := TextureRect.new()
         if ResourceLoader.exists("res://assets/sprites/aura.svg"):
             aura.texture = load("res://assets/sprites/aura.svg")
