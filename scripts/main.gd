@@ -393,7 +393,7 @@ func _cycle_complete() -> void:
     title_label.text = "ЦИКЛ ПРОЙДЕН"
     timer_label.text = "ДЕНЬ %02d" % cycle
     status_label.text = "Возвращаемся к холодильнику."
-    _make_button("ДАЛЬШЕ", _show_eat)
+    _make_button("ДАЛЬШЕ", Rect2(70, 770, 400, 90), _show_eat)
 
 func _game_over(reason: String) -> void:
     phase = Phase.GAME_OVER
