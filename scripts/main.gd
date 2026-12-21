@@ -556,7 +556,7 @@ func _choose_tool(tool: String, tool_key: String) -> void:
     clean_progress = 0.0
     clean_swipe_active = false
     _clear_layer()
-    _set_scene(ResourceLoader.exists("res://assets/clean.png") ? "res://assets/clean.png" : "res://assets/toilet_pov.svg")
+    _set_scene("res://assets/clean.png" if ResourceLoader.exists("res://assets/clean.png") else "res://assets/toilet_pov.svg")
     _add_dirt_overlay(tool_key)
     title_label.text = "CLEAN  /  " + tool.to_upper()
     timer_label.text = "ЧИСТОТА  0%"
