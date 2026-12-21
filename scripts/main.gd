@@ -1,11 +1,10 @@
 extends Control
 
 const NewsGeneratorScript = preload("res://scripts/news_generator.gd")
-
 enum Phase { EAT, WAIT, ALARM, TOILET, CLEAN, GAME_OVER }
 const FOOD := ["Молоко", "Огурцы", "Кофе", "Чернослив", "Банан", "Рис", "Овсянка", "Сыр", "Жирное мясо", "Газировка", "Бобовые", "Острый перец", "Кефир", "Пицца", "Яблоко", "Йогурт"]
-const FOOD_ICONS := ["🥛", "🥒", "☕", "🫐", "🍌", "🍚", "🥣", "🧀", "🍖", "🥤", "🫘", "🌶️", "🥛", "🍕", "🍎", "🍦"]
-
+const FOOD_POS := [Vector2(72, 250), Vector2(198, 250), Vector2(330, 250), Vector2(452, 250), Vector2(85, 455), Vector2(205, 455), Vector2(335, 455), Vector2(450, 455)]
+const FOOD_IDS := [0, 1, 2, 3, 4, 5, 6, 7]
 var phase: Phase = Phase.EAT
 var selected_food: Array[int] = []
 var fridge_stock: Array[int] = []
@@ -17,335 +16,388 @@ var poop_taps := 0
 var required_taps := 40
 var clean_progress := 0.0
 var clean_tool := ""
-var clean_quality := 0.0
 var cycle := 1
-var news := NewsGeneratorScript.new()
-var current_news: Dictionary = {}
-var feed_elapsed := 0.0
-var scroll_offset := 0.0
-var rng := RandomNumberGenerator.new()
-
-var root: VBoxContainer
-var header: Label
-var scene_title: Label
-var scene_text: Label
-var art: TextureRect
-var hero_sprite: TextureRect
-var action_area: VBoxContainer
-var status: Label
+var news = NewsGeneratorScript.new()
+var feed_scroll: ScrollContainer
+var feed_column: VBoxContainer
 var timer_label: Label
-var progress: ProgressBar
+var status_label: Label
+var title_label: Label
+var action_layer: Control
+var background: TextureRect
+var food_hotspots: Array[Button] = []
+var rng := RandomNumberGenerator.new()
+var feed_count := 0
 
 func _ready() -> void:
-	rng.randomize()
-	_build_ui()
-	_show_eat()
+    rng.randomize()
+    _build_base()
+    _show_eat()
 
 func _process(delta: float) -> void:
-	if phase == Phase.WAIT:
-		wait_left -= delta
-		feed_elapsed += delta
-		scroll_offset += delta * 22.0
-		if feed_elapsed >= 5.0:
-			feed_elapsed = 0.0
-			_add_news_card()
-		_update_timer()
-		if wait_left <= 0.0:
-			_start_alarm()
-	elif phase == Phase.ALARM:
-		alarm_left -= delta
-		timer_label.text = "⚠ ALARM!  %.1f" % maxf(alarm_left, 0.0)
-		if alarm_left <= 0.0:
-			_game_over("Не успел! Мама всё обнаружила.")
-	elif phase == Phase.TOILET:
-		timer_label.text = "Нажатий: %d / %d" % [poop_taps, required_taps]
-	elif phase == Phase.CLEAN:
-		timer_label.text = "Чистота: %d%%" % int(clean_progress * 100.0)
+    if phase == Phase.WAIT:
+        wait_left -= delta
+        timer_label.text = "ЛЕНТА • %02d:%02d" % [int(wait_left) / 60, int(wait_left) % 60]
+        if wait_left <= 0.0:
+            _start_alarm()
+    elif phase == Phase.ALARM:
+        alarm_left -= delta
+        timer_label.text = "!!!  %.1f" % maxf(alarm_left, 0.0)
+        if alarm_left <= 0.0:
+            _game_over("Ты не успел добежать. Мама открыла дверь.")
+    elif phase == Phase.TOILET:
+        timer_label.text = "%d / %d" % [poop_taps, required_taps]
+    elif phase == Phase.CLEAN:
+        timer_label.text = "ЧИСТОТА  %d%%" % int(clean_progress * 100.0)
 
-func _build_ui() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color("#111827")
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	root = VBoxContainer.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.add_theme_constant_override("separation", 12)
-	root.add_theme_constant_override("margin_left", 22)
-	root.add_theme_constant_override("margin_right", 22)
-	root.add_theme_constant_override("margin_top", 18)
-	root.add_theme_constant_override("margin_bottom", 18)
-	add_child(root)
+func _build_base() -> void:
+    set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    background = TextureRect.new()
+    background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    background.stretch_mode = TextureRect.STRETCH_SCALE
+    background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(background)
+    var vignette := ColorRect.new()
+    vignette.color = Color(0.02, 0.015, 0.02, 0.18)
+    vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(vignette)
+    action_layer = Control.new()
+    action_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    action_layer.mouse_filter = Control.MOUSE_FILTER_PASS
+    add_child(action_layer)
+    title_label = Label.new()
+    title_label.position = Vector2(22, 22)
+    title_label.size = Vector2(496, 44)
+    title_label.add_theme_font_size_override("font_size", 25)
+    title_label.add_theme_color_override("font_color", Color("#fff0d5"))
+    title_label.add_theme_color_override("font_shadow_color", Color("#160e12"))
+    title_label.add_theme_constant_override("shadow_offset_x", 2)
+    title_label.add_theme_constant_override("shadow_offset_y", 3)
+    title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    action_layer.add_child(title_label)
+    timer_label = Label.new()
+    timer_label.position = Vector2(22, 70)
+    timer_label.size = Vector2(496, 32)
+    timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    timer_label.add_theme_font_size_override("font_size", 18)
+    timer_label.add_theme_color_override("font_color", Color("#ffe2a5"))
+    timer_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    action_layer.add_child(timer_label)
+    status_label = Label.new()
+    status_label.position = Vector2(22, 900)
+    status_label.size = Vector2(496, 38)
+    status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    status_label.add_theme_font_size_override("font_size", 16)
+    status_label.add_theme_color_override("font_color", Color("#fff0d5"))
+    status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    action_layer.add_child(status_label)
 
-	header = Label.new()
-	header.text = "POOPMAN   •   ДЕНЬ %02d" % cycle
-	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	header.add_theme_font_size_override("font_size", 24)
-	header.add_theme_color_override("font_color", Color("#facc15"))
-	root.add_child(header)
+func _clear_layer() -> void:
+    for child in action_layer.get_children():
+        if child != title_label and child != timer_label and child != status_label:
+            child.queue_free()
+    food_hotspots.clear()
 
-	scene_title = Label.new()
-	scene_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	scene_title.add_theme_font_size_override("font_size", 30)
-	scene_title.add_theme_color_override("font_color", Color("#f8fafc"))
-	root.add_child(scene_title)
+func _set_scene(path: String) -> void:
+    background.texture = load(path)
 
-	art = TextureRect.new()
-	art.custom_minimum_size = Vector2(0, 300)
-	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	root.add_child(art)
-	hero_sprite = TextureRect.new()
-	hero_sprite.texture = load("res://assets/poopman.svg")
-	hero_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	hero_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-	hero_sprite.custom_minimum_size = Vector2(125, 250)
-	hero_sprite.size = Vector2(125, 250)
-	hero_sprite.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	hero_sprite.offset_left = -145
-	hero_sprite.offset_top = -255
-	hero_sprite.offset_right = -15
-	hero_sprite.offset_bottom = -5
-	hero_sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	art.add_child(hero_sprite)
+func _panel(parent: Control, rect: Rect2, color := Color(0.055, 0.045, 0.055, 0.91), radius := 18) -> Panel:
+    var p := Panel.new()
+    p.position = rect.position
+    p.size = rect.size
+    var style := StyleBoxFlat.new()
+    style.bg_color = color
+    style.corner_radius_top_left = radius
+    style.corner_radius_top_right = radius
+    style.corner_radius_bottom_left = radius
+    style.corner_radius_bottom_right = radius
+    style.border_width_left = 2
+    style.border_width_right = 2
+    style.border_width_top = 2
+    style.border_width_bottom = 2
+    style.border_color = Color(0.92, 0.72, 0.49, 0.65)
+    p.add_theme_stylebox_override("panel", style)
+    parent.add_child(p)
+    return p
 
-	scene_text = Label.new()
-	scene_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	scene_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	scene_text.add_theme_font_size_override("font_size", 18)
-	scene_text.add_theme_color_override("font_color", Color("#cbd5e1"))
-	root.add_child(scene_text)
-
-	timer_label = Label.new()
-	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	timer_label.add_theme_font_size_override("font_size", 22)
-	timer_label.add_theme_color_override("font_color", Color("#fbbf24"))
-	root.add_child(timer_label)
-
-	status = Label.new()
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status.add_theme_font_size_override("font_size", 15)
-	status.add_theme_color_override("font_color", Color("#94a3b8"))
-	root.add_child(status)
-
-	action_area = VBoxContainer.new()
-	action_area.add_theme_constant_override("separation", 9)
-	root.add_child(action_area)
-
-func _clear_actions() -> void:
-	for child in action_area.get_children():
-		child.queue_free()
-
-func _button(caption: String, callback: Callable, danger := false) -> Button:
-	var b := Button.new()
-	b.text = caption
-	b.custom_minimum_size = Vector2(0, 58)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.add_theme_font_size_override("font_size", 20)
-	b.add_theme_color_override("font_color", Color.WHITE)
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color("#b91c1c") if danger else Color("#2563eb")
-	normal.corner_radius_top_left = 12
-	normal.corner_radius_top_right = 12
-	normal.corner_radius_bottom_left = 12
-	normal.corner_radius_bottom_right = 12
-	b.add_theme_stylebox_override("normal", normal)
-	var hover := normal.duplicate()
-	hover.bg_color = Color("#dc2626") if danger else Color("#3b82f6")
-	b.add_theme_stylebox_override("hover", hover)
-	b.pressed.connect(callback)
-	action_area.add_child(b)
-	return b
-
-func _draw_scene(kind: String) -> void:
-	var scene_path := "res://assets/kitchen.svg"
-	match kind:
-		"fridge": scene_path = "res://assets/kitchen.svg"
-		"sofa": scene_path = "res://assets/living.svg"
-		"hall": scene_path = "res://assets/hall.svg"
-		"toilet", "clean": scene_path = "res://assets/bathroom.svg"
-		"alarm": scene_path = "res://assets/hall.svg"
-	art.texture = load(scene_path)
+func _make_button(text_value: String, rect: Rect2, callback: Callable, danger := false) -> Button:
+    var b := Button.new()
+    b.text = text_value
+    b.position = rect.position
+    b.size = rect.size
+    b.add_theme_font_size_override("font_size", 21)
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color("#a92f2b") if danger else Color("#315b55")
+    normal.corner_radius_top_left = 14
+    normal.corner_radius_top_right = 14
+    normal.corner_radius_bottom_left = 14
+    normal.corner_radius_bottom_right = 14
+    normal.border_width_bottom = 4
+    normal.border_color = Color("#211b20")
+    b.add_theme_stylebox_override("normal", normal)
+    b.add_theme_stylebox_override("hover", normal)
+    b.add_theme_stylebox_override("pressed", normal)
+    b.add_theme_color_override("font_color", Color("#fff5e7"))
+    b.pressed.connect(callback)
+    action_layer.add_child(b)
+    return b
 
 func _show_eat() -> void:
-	phase = Phase.EAT
-	selected_food.clear()
-	fridge_stock.clear()
-	while fridge_stock.size() < 8:
-		var pick := rng.randi_range(0, FOOD.size() - 1)
-		if not fridge_stock.has(pick):
-			fridge_stock.append(pick)
-	_clear_actions()
-	scene_title.text = "ФАЗА 1 — ХОЛОДИЛЬНИК"
-	scene_text.text = "Красные дверцы открыты. Выбери продукты на свой страх и риск."
-	timer_label.text = ""
-	status.text = "Цикл %d • Выбрано: 0" % cycle
-	_draw_scene("fridge")
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 330)
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	action_area.add_child(scroll)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	scroll.add_child(grid)
-	for i in range(fridge_stock.size()):
-		var food_id: int = fridge_stock[i]
-		var b := Button.new()
-		b.text = FOOD_ICONS[food_id] + "  " + FOOD[food_id]
-		b.custom_minimum_size = Vector2(0, 48)
-		b.add_theme_font_size_override("font_size", 16)
-		b.toggle_mode = true
-		b.button_pressed = false
-		b.toggled.connect(func(on: bool): _toggle_food(food_id, on))
-		grid.add_child(b)
-	_button("СЪЕСТЬ ВЫБРАННОЕ", _eat_food, true)
+    phase = Phase.EAT
+    selected_food.clear()
+    poop_taps = 0
+    fridge_stock.clear()
+    var pool: Array[int] = []
+    for i in range(FOOD.size()):
+        pool.append(i)
+    pool.shuffle()
+    for i in range(8):
+        fridge_stock.append(pool[i])
+    _clear_layer()
+    _set_scene("res://assets/fridge_pov.svg")
+    title_label.text = "POOPMAN  /  ХОЛОДИЛЬНИК"
+    timer_label.text = "ЦИКЛ %02d" % cycle
+    status_label.text = "Нажимай на продукты внутри холодильника • выбрано 0/5"
+    for slot in range(8):
+        var food_id: int = fridge_stock[slot]
+        var pos: Vector2 = FOOD_POS[slot]
+        var hot := Button.new()
+        hot.position = pos - Vector2(48, 54)
+        hot.size = Vector2(96, 112)
+        hot.text = ""
+        hot.flat = true
+        hot.toggle_mode = true
+        hot.focus_mode = Control.FOCUS_NONE
+        var clear := StyleBoxFlat.new()
+        clear.bg_color = Color(1, 0.83, 0.25, 0.0)
+        clear.border_width_left = 0
+        clear.border_width_right = 0
+        clear.border_width_top = 0
+        clear.border_width_bottom = 0
+        hot.add_theme_stylebox_override("normal", clear)
+        var selected := clear.duplicate()
+        selected.bg_color = Color(1, 0.83, 0.25, 0.22)
+        selected.border_width_left = 3
+        selected.border_width_right = 3
+        selected.border_width_top = 3
+        selected.border_width_bottom = 3
+        selected.border_color = Color("#ffd166")
+        hot.add_theme_stylebox_override("pressed", selected)
+        hot.toggled.connect(func(on: bool): _toggle_food(food_id, on))
+        action_layer.add_child(hot)
+        food_hotspots.append(hot)
+    _make_button("СЪЕСТЬ ВЫБРАННОЕ", Rect2(62, 820, 416, 62), _eat_food, true)
 
 func _toggle_food(index: int, on: bool) -> void:
-	if on and selected_food.size() < 5:
-		selected_food.append(index)
-	elif not on:
-		selected_food.erase(index)
-	status.text = "Цикл %d • Выбрано: %d" % [cycle, selected_food.size()]
+    if on and selected_food.size() < 5:
+        selected_food.append(index)
+    elif on:
+        for b in food_hotspots:
+            if b.button_pressed and FOOD_IDS[food_hotspots.find(b)] == index:
+                b.button_pressed = false
+        return
+    else:
+        selected_food.erase(index)
+    status_label.text = "Нажимай на продукты внутри холодильника • выбрано %d/5" % selected_food.size()
 
 func _eat_food() -> void:
-	if selected_food.is_empty():
-		status.text = "Нужно выбрать хотя бы один продукт."
-		return
-	chosen_food = selected_food.duplicate()
-	var combo := _combo_level()
-	wait_total = clampi(85 - combo * 13 + rng.randi_range(-8, 8), 5, 85)
-	required_taps = clampi(100 - combo * 17 + rng.randi_range(-5, 5), 6, 100)
-	_show_wait_intro()
+    if selected_food.is_empty():
+        status_label.text = "Сначала выбери хотя бы один продукт."
+        return
+    chosen_food = selected_food.duplicate()
+    var combo := _combo_level()
+    wait_total = rng.randi_range(5, 15)
+    required_taps = clampi(90 - combo * 13 + rng.randi_range(-4, 4), 6, 100)
+    _show_wait()
 
 func _combo_level() -> int:
-	var s := {}
-	for f in chosen_food:
-		s[f] = true
-	var score := 0
-	if s.has(0) and s.has(1): score += 6 # молоко + огурцы
-	if s.has(0) and s.has(2): score += 3
-	if s.has(3) and s.has(0): score += 5
-	if s.has(2) and s.has(8): score += 4
-	if s.has(9) and s.has(10): score += 3
-	if s.has(3) and s.has(12): score += 5
-	if s.has(5) and s.has(4): score -= 2
-	if s.has(6) and s.has(4): score -= 2
-	return clampi(score, 0, 6)
+    var s := {}
+    for f in chosen_food:
+        s[f] = true
+    var score := 0
+    if s.has(0) and s.has(1): score += 6
+    if s.has(0) and s.has(2): score += 3
+    if s.has(3) and s.has(0): score += 5
+    if s.has(2) and s.has(8): score += 4
+    if s.has(9) and s.has(10): score += 3
+    if s.has(3) and s.has(12): score += 5
+    if s.has(5) and s.has(4): score -= 2
+    if s.has(6) and s.has(4): score -= 2
+    return clampi(score, 0, 6)
 
-func _show_wait_intro() -> void:
-	phase = Phase.WAIT
-	wait_left = float(wait_total)
-	feed_elapsed = 0.0
-	_clear_actions()
-	scene_title.text = "ФАЗА 2 — ДИВАН"
-	scene_text.text = "Ты устроился на диване и открыл телефон. Лента бесконечна…"
-	timer_label.text = "Листай ленту"
-	status.text = "Время ожидания: неизвестно"
-	_draw_scene("sofa")
-	_add_news_card()
-	_button("ЛИСТАТЬ ДАЛЬШЕ  ↓", _add_news_card)
+func _show_wait() -> void:
+    phase = Phase.WAIT
+    wait_left = float(wait_total)
+    feed_count = 0
+    _clear_layer()
+    _set_scene("res://assets/sofa_pov.svg")
+    title_label.text = "POOPMAN  /  ЛЕНТА"
+    timer_label.text = "ЛИСТАЙ • %02d сек" % wait_total
+    status_label.text = "Свайпай вверх и вниз. Не отрывайся."
+    var phone := _panel(action_layer, Rect2(28, 122, 484, 690), Color("#11141b", 0.97), 28)
+    var screen := ColorRect.new()
+    screen.position = Vector2(40, 134)
+    screen.size = Vector2(460, 666)
+    screen.color = Color("#e9e7df")
+    phone.add_child(screen)
+    var feed_header := Label.new()
+    feed_header.position = Vector2(14, 10)
+    feed_header.size = Vector2(432, 36)
+    feed_header.text = "ЛЕНТА  •  СЕГОДНЯ"
+    feed_header.add_theme_font_size_override("font_size", 20)
+    feed_header.add_theme_color_override("font_color", Color("#252b33"))
+    phone.add_child(feed_header)
+    feed_scroll = ScrollContainer.new()
+    feed_scroll.position = Vector2(10, 54)
+    feed_scroll.size = Vector2(464, 620)
+    feed_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    feed_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+    feed_scroll.follow_focus = false
+    feed_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
+    phone.add_child(feed_scroll)
+    feed_column = VBoxContainer.new()
+    feed_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    feed_column.add_theme_constant_override("separation", 12)
+    feed_scroll.add_child(feed_column)
+    for i in range(9):
+        _append_news_card()
+    feed_scroll.scroll_vertical = 0
 
-func _add_news_card() -> void:
-	if phase != Phase.WAIT:
-		return
-	current_news = news.next_story()
-	scene_text.text = "📰  НОВОСТИ • #%05d\n\n%s\n\n%s\n\n[Иллюстрация: %s]" % [
-		current_news.number, current_news.headline, current_news.body, current_news.illustration
-	]
-
-func _update_timer() -> void:
-	timer_label.text = "Лента обновляется…"
-	status.text = "Телефон в руках • ещё немного скроллинга"
+func _append_news_card() -> void:
+    if feed_column == null:
+        return
+    var story: Dictionary = news.next_story()
+    feed_count += 1
+    var card := Panel.new()
+    card.custom_minimum_size = Vector2(430, 218)
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#fffdf7")
+    style.corner_radius_top_left = 12
+    style.corner_radius_top_right = 12
+    style.corner_radius_bottom_left = 12
+    style.corner_radius_bottom_right = 12
+    style.border_width_bottom = 3
+    style.border_color = Color("#d7d0c3")
+    card.add_theme_stylebox_override("panel", style)
+    feed_column.add_child(card)
+    var category := Label.new()
+    category.position = Vector2(14, 10)
+    category.size = Vector2(400, 22)
+    category.text = str(story.category).to_upper() + "   •   " + str(story.date)
+    category.add_theme_font_size_override("font_size", 12)
+    category.add_theme_color_override("font_color", Color("#8b443b"))
+    card.add_child(category)
+    var headline := Label.new()
+    headline.position = Vector2(14, 38)
+    headline.size = Vector2(400, 62)
+    headline.text = str(story.headline)
+    headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    headline.add_theme_font_size_override("font_size", 19)
+    headline.add_theme_color_override("font_color", Color("#202832"))
+    card.add_child(headline)
+    var body := Label.new()
+    body.position = Vector2(14, 105)
+    body.size = Vector2(400, 82)
+    body.text = str(story.body)
+    body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    body.add_theme_font_size_override("font_size", 15)
+    body.add_theme_color_override("font_color", Color("#414a52"))
+    card.add_child(body)
+    var footer := Label.new()
+    footer.position = Vector2(14, 188)
+    footer.size = Vector2(400, 20)
+    footer.text = str(story.source) + "   •   " + str(story.tag)
+    footer.add_theme_font_size_override("font_size", 11)
+    footer.add_theme_color_override("font_color", Color("#8c9296"))
+    card.add_child(footer)
 
 func _start_alarm() -> void:
-	phase = Phase.ALARM
-	alarm_left = 3.0
-	_clear_actions()
-	scene_title.text = "⚠ СРОЧНО!"
-	scene_text.text = "Тревога! Нужно успеть в туалет. Нажми немедленно!"
-	timer_label.text = "⚠ ALARM! 3.0"
-	status.text = "Три секунды — и катастрофа."
-	_draw_scene("alarm")
-	_button("БЕЖАТЬ В ТУАЛЕТ!", _enter_toilet, true)
+    phase = Phase.ALARM
+    alarm_left = 3.0
+    _clear_layer()
+    _set_scene("res://assets/hall.svg")
+    title_label.text = "!!!  ТРЕВОГА  !!!"
+    timer_label.text = "3.0"
+    status_label.text = "ТАПНИ ПО ЭКРАНУ, ЧТОБЫ РВАНУТЬ В ТУАЛЕТ"
+    var flash := ColorRect.new()
+    flash.color = Color(0.7, 0.02, 0.02, 0.28)
+    flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    action_layer.add_child(flash)
+    _make_button("БЕЖАТЬ!", Rect2(70, 770, 400, 100), _enter_toilet, true)
 
 func _enter_toilet() -> void:
-	if phase != Phase.ALARM:
-		return
-	phase = Phase.TOILET
-	_clear_actions()
-	scene_title.text = "ФАЗА 3 — ТУАЛЕТ"
-	scene_text.text = "Видны только ноги. Никаких лишних подробностей. Жми большую кнопку!"
-	timer_label.text = ""
-	status.text = "Осталось нажатий: %d" % required_taps
-	_draw_scene("toilet")
-	var b := _button("💩  POOP!", _poop_press, true)
-	b.custom_minimum_size.y = 100
+    if phase != Phase.ALARM:
+        return
+    phase = Phase.TOILET
+    poop_taps = 0
+    _clear_layer()
+    _set_scene("res://assets/toilet_pov.svg")
+    title_label.text = "POOPMAN  /  СРОЧНО"
+    timer_label.text = "0 / %d" % required_taps
+    status_label.text = "Нажимай. Не останавливайся."
+    _make_button("POOP", Rect2(70, 790, 400, 100), _poop_press, true)
 
 func _poop_press() -> void:
-	if phase != Phase.TOILET:
-		return
-	poop_taps += 1
-	status.text = "Нажатий: %d / %d" % [poop_taps, required_taps]
-	if poop_taps >= required_taps:
-		_show_cleaning()
+    if phase != Phase.TOILET:
+        return
+    poop_taps += 1
+    timer_label.text = "%d / %d" % [poop_taps, required_taps]
+    if poop_taps >= required_taps:
+        _show_cleaning()
 
 func _show_cleaning() -> void:
-	phase = Phase.CLEAN
-	_clear_actions()
-	scene_title.text = "ПОСЛЕДНЕЕ ИСПЫТАНИЕ"
-	scene_text.text = "Выбери инструмент и очисти всё до конца."
-	timer_label.text = ""
-	status.text = "У каждого инструмента своя ширина следа."
-	_draw_scene("clean")
-	_button("Зубная щётка — аккуратно, но долго", func(): _choose_tool("Зубная щётка", 0.12, 0.92))
-	_button("Ёршик — быстрее и шире", func(): _choose_tool("Ёршик", 0.22, 0.82))
-	_button("Рука — очень широко, но разводы", func(): _choose_tool("Рука", 0.34, 0.48), true)
+    phase = Phase.CLEAN
+    _clear_layer()
+    _set_scene("res://assets/toilet_pov.svg")
+    title_label.text = "ФИНАЛЬНЫЙ ЭТАП"
+    timer_label.text = "ВЫБЕРИ ИНСТРУМЕНТ"
+    status_label.text = "Только чистый туалет спасёт этот день."
+    _make_button("ЗУБНАЯ ЩЁТКА", Rect2(36, 700, 468, 54), func(): _choose_tool("Зубная щётка", 0.12))
+    _make_button("ЁРШИК", Rect2(36, 764, 468, 54), func(): _choose_tool("Ёршик", 0.22))
+    _make_button("РУКА", Rect2(36, 828, 468, 54), func(): _choose_tool("Рука", 0.34), true)
 
-func _choose_tool(tool: String, rate: float, quality: float) -> void:
-	clean_tool = tool
-	clean_quality = quality
-	clean_progress = 0.0
-	_clear_actions()
-	scene_text.text = "Инструмент: %s. Нажимай, чтобы отмыть туалет." % tool
-	_button("ЧИСТИТЬ!", func(): _clean_press(rate), true)
+func _choose_tool(tool: String, rate: float) -> void:
+    clean_tool = tool
+    clean_progress = 0.0
+    _clear_layer()
+    title_label.text = "УБОРКА  /  " + tool.to_upper()
+    timer_label.text = "ЧИСТОТА  0%"
+    status_label.text = "Повторные нажатия очищают поверхность."
+    _make_button("ЧИСТИТЬ", Rect2(70, 790, 400, 100), func(): _clean_press(rate), true)
 
 func _clean_press(rate: float) -> void:
-	if phase != Phase.CLEAN:
-		return
-	clean_progress = minf(1.0, clean_progress + rate)
-	timer_label.text = "Чистота: %d%%" % int(clean_progress * 100.0)
-	if clean_progress >= 1.0:
-		if clean_tool == "Рука" and rng.randf() > 0.35:
-			_game_over("Ты что больной???? Мама увидела разводы!")
-		else:
-			_cycle_complete()
+    if phase != Phase.CLEAN:
+        return
+    clean_progress = minf(1.0, clean_progress + rate)
+    timer_label.text = "ЧИСТОТА  %d%%" % int(clean_progress * 100.0)
+    if clean_progress >= 1.0:
+        if clean_tool == "Рука" and rng.randf() > 0.35:
+            _game_over("ТЫ ЧТО БОЛЬНОЙ???? Мама увидела разводы.")
+        else:
+            _cycle_complete()
 
 func _cycle_complete() -> void:
-	cycle += 1
-	_clear_actions()
-	scene_title.text = "ЦИКЛ ЗАВЕРШЁН"
-	scene_text.text = "Ты справился. Возвращение на кухню…"
-	timer_label.text = ""
-	status.text = "Следующий раунд начинается."
-	_draw_scene("hall")
-	_button("К ХОЛОДИЛЬНИКУ", _show_eat)
+    cycle += 1
+    _clear_layer()
+    _set_scene("res://assets/hall.svg")
+    title_label.text = "ЦИКЛ ПРОЙДЕН"
+    timer_label.text = "ДЕНЬ %02d" % cycle
+    status_label.text = "Возвращаемся к холодильнику."
+    _make_button("ДАЛЬШЕ", _show_eat)
 
 func _game_over(reason: String) -> void:
-	phase = Phase.GAME_OVER
-	_clear_actions()
-	scene_title.text = "GAME OVER"
-	scene_text.text = reason + "\n\nДень %d завершён." % cycle
-	timer_label.text = "💀"
-	status.text = "Попробуешь ещё раз?"
-	_draw_scene("gameover")
-	_button("НАЧАТЬ ЗАНОВО", _restart, true)
+    phase = Phase.GAME_OVER
+    _clear_layer()
+    _set_scene("res://assets/hall.svg")
+    title_label.text = "GAME OVER"
+    timer_label.text = "ЦИКЛ %02d" % cycle
+    status_label.text = reason
+    _make_button("НАЧАТЬ ЗАНОВО", _restart, true)
 
 func _restart() -> void:
-	cycle = 1
-	poop_taps = 0
-	_show_eat()
+    cycle = 1
+    poop_taps = 0
+    _show_eat()
