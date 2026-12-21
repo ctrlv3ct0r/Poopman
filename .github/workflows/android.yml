@@ -63,6 +63,12 @@ jobs:
           export ANDROID_HOME="$ANDROID_SDK_ROOT"
           "$GODOT" --headless --editor --path . --quit
 
+      - name: Headless runtime smoke test
+        run: |
+          GODOT=$(find godot -type f -name 'Godot*' | head -1)
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          "$GODOT" --headless --path . --quit-after 3
+
       - name: Export APK
         run: |
           GODOT=$(find godot -type f -name 'Godot*' | head -1)
