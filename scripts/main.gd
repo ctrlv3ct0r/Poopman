@@ -434,7 +434,23 @@ func _enter_toilet() -> void:
     title_label.text = "POOPMAN  /  СРОЧНО"
     timer_label.text = "0 / %d" % required_taps
     status_label.text = "Нажимай. Не останавливайся."
-    _make_button("POOP", Rect2(70, 790, 400, 100), _poop_press, true)
+    var poop_button := _make_button("POOP", Rect2(185, 738, 170, 170), _poop_press, true)
+    for state_name in ["normal", "hover", "pressed"]:
+        var round_style := StyleBoxFlat.new()
+        round_style.bg_color = Color("#d65a32") if state_name != "pressed" else Color("#a83d27")
+        round_style.corner_radius_top_left = 90
+        round_style.corner_radius_top_right = 90
+        round_style.corner_radius_bottom_left = 90
+        round_style.corner_radius_bottom_right = 90
+        round_style.border_width_left = 7
+        round_style.border_width_right = 7
+        round_style.border_width_top = 7
+        round_style.border_width_bottom = 10
+        round_style.border_color = Color("#ffcf83")
+        poop_button.add_theme_stylebox_override(state_name, round_style)
+    poop_button.add_theme_font_size_override("font_size", 30)
+    poop_button.add_theme_color_override("font_shadow_color", Color("#5b2118"))
+    poop_button.add_theme_constant_override("shadow_offset_y", 2)
 
 func _poop_press() -> void:
     if phase != Phase.TOILET:
