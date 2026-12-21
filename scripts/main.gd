@@ -58,9 +58,9 @@ func _input(event: InputEvent) -> void:
             swipe_start = event.position
             swipe_tracking = true
         elif swipe_tracking:
-            var delta := event.position - swipe_start
+            var swipe_delta: Vector2 = event.position - swipe_start
             swipe_tracking = false
-            if delta.y < -48.0 and absf(delta.y) > absf(delta.x) * 1.15:
+            if swipe_delta.y < -48.0 and absf(swipe_delta.y) > absf(swipe_delta.x) * 1.15:
                 _next_news_card()
 
 func _process(delta: float) -> void:
