@@ -568,32 +568,6 @@ func _add_dirt_overlay(tool_key: String) -> void:
     dirt_canvas.stretch_mode = TextureRect.STRETCH_SCALE
     dirt_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
     action_layer.add_child(dirt_canvas)
-    return
-    var columns := 6
-    var rows := 5
-    var spot_size := Vector2(54, 54)
-    match tool_key:
-        "toothbrush":
-            spot_size = Vector2(40, 40)
-        "sponge":
-            spot_size = Vector2(62, 62)
-        "glove":
-            spot_size = Vector2(48, 48)
-        "fork":
-            spot_size = Vector2(36, 36)
-    for row in range(rows):
-        for column in range(columns):
-            var spot := TextureRect.new()
-            spot.texture = stain_texture
-            spot.position = Vector2(105 + column * 62 + rng.randf_range(-8, 8), 500 + row * 42 + rng.randf_range(-7, 7))
-            spot.size = spot_size * rng.randf_range(0.82, 1.16)
-            spot.rotation = rng.randf_range(-0.45, 0.45)
-            spot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-            spot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-            spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-            action_layer.add_child(spot)
-            dirt_spots.append(spot)
-            clean_spots_total += 1
     clean_cursor = TextureRect.new()
     clean_cursor.texture = load("res://assets/clean_cursor_" + tool_key + ".svg")
     clean_cursor.size = Vector2(112, 112)
