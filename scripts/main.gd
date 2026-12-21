@@ -3,7 +3,7 @@ extends Control
 const NewsGeneratorScript = preload("res://scripts/news_generator.gd")
 enum Phase { EAT, WAIT, ALARM, TOILET, CLEAN, GAME_OVER }
 const FOOD := ["Молоко", "Огурцы", "Кофе", "Чернослив", "Банан", "Рис", "Овсянка", "Сыр", "Жирное мясо", "Газировка", "Бобовые", "Острый перец", "Кефир", "Пицца", "Яблоко", "Йогурт"]
-const FOOD_POS := [Vector2(72, 250), Vector2(198, 250), Vector2(330, 250), Vector2(452, 250), Vector2(85, 455), Vector2(205, 455), Vector2(335, 455), Vector2(450, 455)]
+const FOOD_POS := [Vector2(72, 280), Vector2(198, 280), Vector2(330, 280), Vector2(452, 280), Vector2(85, 580), Vector2(205, 580), Vector2(335, 580), Vector2(450, 580)]
 const FOOD_IDS := [0, 1, 2, 3, 4, 5, 6, 7]
 var phase: Phase = Phase.EAT
 var selected_food: Array[int] = []
@@ -25,7 +25,7 @@ var status_label: Label
 var title_label: Label
 var action_layer: Control
 var background: TextureRect
-var food_hotspots: Array[Button] = []
+var food_hotspots: Array[Button] = []\nvar food_button_ids: Array[int] = []
 var rng := RandomNumberGenerator.new()
 var feed_count := 0
 
@@ -98,7 +98,7 @@ func _clear_layer() -> void:
     for child in action_layer.get_children():
         if child != title_label and child != timer_label and child != status_label:
             child.queue_free()
-    food_hotspots.clear()
+    food_hotspots.clear()\n    food_button_ids.clear()
 
 func _set_scene(path: String) -> void:
     background.texture = load(path)
@@ -187,7 +187,7 @@ func _show_eat() -> void:
         hot.add_theme_stylebox_override("pressed", selected)
         hot.toggled.connect(func(on: bool): _toggle_food(food_id, on))
         action_layer.add_child(hot)
-        food_hotspots.append(hot)
+        food_hotspots.append(hot)\n        food_button_ids.append(food_id)
     _make_button("СЪЕСТЬ ВЫБРАННОЕ", Rect2(62, 820, 416, 62), _eat_food, true)
 
 func _toggle_food(index: int, on: bool) -> void:
@@ -236,7 +236,7 @@ func _show_wait() -> void:
     title_label.text = "POOPMAN  /  ЛЕНТА"
     timer_label.text = "ЛИСТАЙ • %02d сек" % wait_total
     status_label.text = "Свайпай вверх и вниз. Не отрывайся."
-    var phone := _panel(action_layer, Rect2(28, 122, 484, 690), Color("#11141b", 0.97), 28)
+    var phone := _panel(action_layer, Rect2(28, 122, 484, 690), Color(0.067, 0.078, 0.106, 0.97), 28)
     var screen := ColorRect.new()
     screen.position = Vector2(40, 134)
     screen.size = Vector2(460, 666)
