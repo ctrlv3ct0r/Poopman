@@ -29,7 +29,7 @@ var root: VBoxContainer
 var header: Label
 var scene_title: Label
 var scene_text: Label
-var art: Control
+var art: TextureRect
 var action_area: VBoxContainer
 var status: Label
 var timer_label: Label
@@ -89,10 +89,12 @@ func _build_ui() -> void:
 	scene_title.add_theme_color_override("font_color", Color("#f8fafc"))
 	root.add_child(scene_title)
 
-	art = Control.new()
-	art.set_script(load("res://scripts/scene_art.gd"))
-	art.custom_minimum_size = Vector2(0, 210)
+	art = TextureRect.new()
+	art.custom_minimum_size = Vector2(0, 300)
 	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	root.add_child(art)
 
 	scene_text = Label.new()
@@ -144,8 +146,14 @@ func _button(caption: String, callback: Callable, danger := false) -> Button:
 	return b
 
 func _draw_scene(kind: String) -> void:
-	art.set("kind", kind)
-	art.queue_redraw()
+	var scene_path := "res://assets/kitchen.svg"
+	match kind:
+		"fridge": scene_path = "res://assets/kitchen.svg"
+		"sofa": scene_path = "res://assets/living.svg"
+		"hall": scene_path = "res://assets/hall.svg"
+		"toilet", "clean": scene_path = "res://assets/bathroom.svg"
+		"alarm": scene_path = "res://assets/hall.svg"
+	art.texture = load(scene_path)
 
 func _show_eat() -> void:
 	phase = Phase.EAT
