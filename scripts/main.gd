@@ -402,7 +402,7 @@ func _game_over(reason: String) -> void:
     title_label.text = "GAME OVER"
     timer_label.text = "ЦИКЛ %02d" % cycle
     status_label.text = reason
-    _make_button("НАЧАТЬ ЗАНОВО", _restart, true)
+    _make_button("НАЧАТЬ ЗАНОВО", Rect2(70, 770, 400, 90), _restart, true)
 
 func _restart() -> void:
     cycle = 1
