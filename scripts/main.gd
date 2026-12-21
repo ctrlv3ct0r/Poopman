@@ -8,6 +8,7 @@ const FOOD_ICONS := ["🥛", "🥒", "☕", "🫐", "🍌", "🍚", "🥣", "�
 
 var phase: Phase = Phase.EAT
 var selected_food: Array[int] = []
+var fridge_stock: Array[int] = []
 var chosen_food: Array[int] = []
 var wait_left := 0.0
 var wait_total := 0
@@ -149,6 +150,11 @@ func _draw_scene(kind: String) -> void:
 func _show_eat() -> void:
 	phase = Phase.EAT
 	selected_food.clear()
+	fridge_stock.clear()
+	while fridge_stock.size() < 8:
+		var pick := rng.randi_range(0, FOOD.size() - 1)
+		if not fridge_stock.has(pick):
+			fridge_stock.append(pick)
 	_clear_actions()
 	scene_title.text = "ФАЗА 1 — ХОЛОДИЛЬНИК"
 	scene_text.text = "Красные дверцы открыты. Выбери продукты на свой страх и риск."
@@ -161,17 +167,19 @@ func _show_eat() -> void:
 	action_area.add_child(scroll)
 	var grid := GridContainer.new()
 	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	scroll.add_child(grid)
-	for i in range(FOOD.size()):
+	for i in range(fridge_stock.size()):
+		var food_id: int = fridge_stock[i]
 		var b := Button.new()
-		b.text = FOOD_ICONS[i] + "  " + FOOD[i]
+		b.text = FOOD_ICONS[food_id] + "  " + FOOD[food_id]
 		b.custom_minimum_size = Vector2(0, 48)
 		b.add_theme_font_size_override("font_size", 16)
 		b.toggle_mode = true
 		b.button_pressed = false
-		b.toggled.connect(func(on: bool): _toggle_food(i, on))
+		b.toggled.connect(func(on: bool): _toggle_food(food_id, on))
 		grid.add_child(b)
 	_button("СЪЕСТЬ ВЫБРАННОЕ", _eat_food, true)
 
@@ -290,7 +298,7 @@ func _clean_press(rate: float) -> void:
 	clean_progress = minf(1.0, clean_progress + rate)
 	timer_label.text = "Чистота: %d%%" % int(clean_progress * 100.0)
 	if clean_progress >= 1.0:
-		if clean_tool == "Рука" and clean_quality < 0.6:
+		if clean_tool == "Рука" and rng.randf() > 0.35:
 			_game_over("Ты что больной???? Мама увидела разводы!")
 		else:
 			_cycle_complete()
