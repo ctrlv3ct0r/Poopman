@@ -155,11 +155,15 @@ func _show_eat() -> void:
 	timer_label.text = ""
 	status.text = "Цикл %d • Выбрано: 0" % cycle
 	_draw_scene("fridge")
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 330)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	action_area.add_child(scroll)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
-	action_area.add_child(grid)
+	scroll.add_child(grid)
 	for i in range(FOOD.size()):
 		var b := Button.new()
 		b.text = FOOD_ICONS[i] + "  " + FOOD[i]
