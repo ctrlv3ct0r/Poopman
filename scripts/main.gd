@@ -510,8 +510,6 @@ func _show_cleaning() -> void:
 func _add_dirt_overlay(tool_key: String) -> void:
     dirt_overlay = TextureRect.new()
     var layer_path := "res://assets/clean_" + tool_key + ".svg"
-    if tool_key == "toilet_brush":
-        layer_path = "res://assets/clean_brush.svg"
     dirt_overlay.texture = load(layer_path)
     dirt_overlay.position = Vector2(70, 475)
     dirt_overlay.size = Vector2(400, 270)
