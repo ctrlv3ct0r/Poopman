@@ -30,6 +30,7 @@ var header: Label
 var scene_title: Label
 var scene_text: Label
 var art: TextureRect
+var hero_sprite: TextureRect
 var action_area: VBoxContainer
 var status: Label
 var timer_label: Label
@@ -96,6 +97,19 @@ func _build_ui() -> void:
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	root.add_child(art)
+	hero_sprite = TextureRect.new()
+	hero_sprite.texture = load("res://assets/poopman.svg")
+	hero_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hero_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	hero_sprite.custom_minimum_size = Vector2(125, 250)
+	hero_sprite.size = Vector2(125, 250)
+	hero_sprite.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	hero_sprite.offset_left = -145
+	hero_sprite.offset_top = -255
+	hero_sprite.offset_right = -15
+	hero_sprite.offset_bottom = -5
+	hero_sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.add_child(hero_sprite)
 
 	scene_text = Label.new()
 	scene_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
