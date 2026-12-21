@@ -151,12 +151,10 @@ func _show_eat() -> void:
     selected_food.clear()
     poop_taps = 0
     fridge_stock.clear()
-    var pool: Array[int] = []
-    for i in range(FOOD.size()):
-        pool.append(i)
-    pool.shuffle()
+    # The fridge illustration is a fixed, readable set of eight real food objects.
+    # Keep visual objects and their hit areas mapped to the same product labels.
     for i in range(8):
-        fridge_stock.append(pool[i])
+        fridge_stock.append(i)
     _clear_layer()
     _set_scene("res://assets/fridge_pov.svg")
     title_label.text = "POOPMAN  /  ХОЛОДИЛЬНИК"
