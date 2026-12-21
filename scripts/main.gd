@@ -102,7 +102,11 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
     if phase == Phase.WAIT:
         wait_left -= delta
-        timer_label.text = "ЛЕНТА • %02d:%02d" % [int(wait_left) / 60, int(wait_left) % 60]
+        feed_auto_left -= delta
+        if feed_auto_left <= 0.0 and wait_left > 0.0:
+            _next_news_card()
+            feed_auto_left = feed_interval
+        timer_label.text = "ЛЕНТА • %02d:%02d" % [int(maxf(wait_left, 0.0)) / 60, int(maxf(wait_left, 0.0)) % 60]
         if wait_left <= 0.0:
             _start_alarm()
     elif phase == Phase.ALARM:
@@ -110,10 +114,6 @@ func _process(delta: float) -> void:
         timer_label.text = "!!!  %.1f" % maxf(alarm_left, 0.0)
         if alarm_left <= 0.0:
             _game_over("Ты не успел добежать. Мама открыла дверь.")
-        feed_auto_left -= delta
-        if feed_auto_left <= 0.0:
-            _next_news_card()
-            feed_auto_left = feed_interval
     elif phase == Phase.TOILET:
         timer_label.text = "%d / %d" % [poop_taps, required_taps]
     elif phase == Phase.CLEAN:
