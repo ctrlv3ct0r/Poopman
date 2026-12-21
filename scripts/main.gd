@@ -467,35 +467,49 @@ func _poop_press() -> void:
 
 func _show_cleaning() -> void:
     phase = Phase.CLEAN
+    clean_tool = ""
+    clean_progress = 0.0
     _clear_layer()
     _set_scene("res://assets/toilet_pov.svg")
-    title_label.text = "ФИНАЛЬНЫЙ ЭТАП"
+    title_label.text = "ФИНАЛЬНЫЙ ЭТАП  /  CLEAN"
     timer_label.text = "ВЫБЕРИ ИНСТРУМЕНТ"
-    status_label.text = "Только чистый туалет спасёт этот день."
-    _make_button("ЗУБНАЯ ЩЁТКА", Rect2(36, 700, 468, 54), func(): _choose_tool("Зубная щётка", 0.12))
-    _make_button("ЁРШИК", Rect2(36, 764, 468, 54), func(): _choose_tool("Ёршик", 0.22))
-    _make_button("РУКА", Rect2(36, 828, 468, 54), func(): _choose_tool("Рука", 0.34), true)
+    status_label.text = "Туалет грязный. Выбери инструмент для уборки."
+    _add_dirt_overlay()
+    _make_button("ЁРШИК  •  СИЛЬНАЯ ЧИСТКА", Rect2(34, 690, 472, 62), func(): _choose_tool("Ёршик", 0.22))
+    _make_button("ГУБКА  •  ТОЧНАЯ ЧИСТКА", Rect2(34, 762, 472, 62), func(): _choose_tool("Губка", 0.16))
+    _make_button("ПЕРЧАТКА  •  МЕДЛЕННО", Rect2(34, 834, 472, 62), func(): _choose_tool("Перчатка", 0.10))
+
+func _add_dirt_overlay() -> void:
+    dirt_overlay = TextureRect.new()
+    dirt_overlay.texture = load("res://assets/clean_dirt.svg")
+    dirt_overlay.position = Vector2(90, 500)
+    dirt_overlay.size = Vector2(360, 250)
+    dirt_overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    dirt_overlay.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+    dirt_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    action_layer.add_child(dirt_overlay)
 
 func _choose_tool(tool: String, rate: float) -> void:
     clean_tool = tool
     clean_progress = 0.0
     _clear_layer()
-    title_label.text = "УБОРКА  /  " + tool.to_upper()
+    _set_scene("res://assets/toilet_pov.svg")
+    _add_dirt_overlay()
+    title_label.text = "CLEAN  /  " + tool.to_upper()
     timer_label.text = "ЧИСТОТА  0%"
-    status_label.text = "Повторные нажатия очищают поверхность."
-    _make_button("ЧИСТИТЬ", Rect2(70, 790, 400, 100), func(): _clean_press(rate), true)
+    status_label.text = "Нажимай, чтобы отмыть поверхность. Инструмент: " + tool
+    _make_button("ЧИСТИТЬ", Rect2(70, 790, 400, 90), func(): _clean_press(rate), true)
+    _make_button("СМЕНИТЬ ИНСТРУМЕНТ", Rect2(70, 690, 400, 68), _show_cleaning)
 
 func _clean_press(rate: float) -> void:
     if phase != Phase.CLEAN:
         return
     clean_progress = minf(1.0, clean_progress + rate)
     timer_label.text = "ЧИСТОТА  %d%%" % int(clean_progress * 100.0)
+    if dirt_overlay:
+        dirt_overlay.modulate.a = 1.0 - clean_progress
     if clean_progress >= 1.0:
-        if clean_tool == "Рука" and rng.randf() > 0.35:
-            _game_over("ТЫ ЧТО БОЛЬНОЙ???? Мама увидела разводы.")
-        else:
-            _cycle_complete()
-
+        _cycle_complete()
 func _cycle_complete() -> void:
     cycle += 1
     _clear_layer()
