@@ -225,12 +225,13 @@ func _show_eat() -> void:
     title_label.text = "POOPMAN  /  ХОЛОДИЛЬНИК"
     timer_label.text = "ЦИКЛ %02d" % cycle
     status_label.text = "Нажимай на продукты внутри холодильника • выбрано 0/5"
+    var use_photo_fridge: bool = ResourceLoader.exists("res://assets/eat.png")
     for slot in range(8):
         var food_id: int = fridge_stock[slot]
         var pos: Vector2 = FOOD_POS[slot]
         var sprite_path: String = "res://assets/sprites/" + str(FOOD_SPRITES[slot]) + ".svg"
         var aura := TextureRect.new()
-        if ResourceLoader.exists("res://assets/sprites/aura.svg"):
+        if not use_photo_fridge and ResourceLoader.exists("res://assets/sprites/aura.svg"):
             aura.texture = load("res://assets/sprites/aura.svg")
         aura.position = pos - Vector2(57, 62)
         aura.size = Vector2(114, 124)
@@ -241,7 +242,7 @@ func _show_eat() -> void:
         action_layer.add_child(aura)
         food_auras.append(aura)
         var food_sprite := TextureRect.new()
-        if ResourceLoader.exists(sprite_path):
+        if not use_photo_fridge and ResourceLoader.exists(sprite_path):
             food_sprite.texture = load(sprite_path)
         food_sprite.position = pos - Vector2(43, 48)
         food_sprite.size = Vector2(86, 96)
