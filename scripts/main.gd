@@ -272,6 +272,7 @@ func _append_news_card() -> void:
     var story: Dictionary = news.next_story()
     feed_count += 1
     var card := Panel.new()
+    card.mouse_filter = Control.MOUSE_FILTER_IGNORE
     card.custom_minimum_size = Vector2(430, 218)
     var style := StyleBoxFlat.new()
     style.bg_color = Color("#fffdf7")
@@ -284,6 +285,7 @@ func _append_news_card() -> void:
     card.add_theme_stylebox_override("panel", style)
     feed_column.add_child(card)
     var category := Label.new()
+    category.mouse_filter = Control.MOUSE_FILTER_IGNORE
     category.position = Vector2(14, 10)
     category.size = Vector2(400, 22)
     category.text = str(story.category).to_upper() + "   •   " + str(story.date)
@@ -291,6 +293,7 @@ func _append_news_card() -> void:
     category.add_theme_color_override("font_color", Color("#8b443b"))
     card.add_child(category)
     var headline := Label.new()
+    headline.mouse_filter = Control.MOUSE_FILTER_IGNORE
     headline.position = Vector2(14, 38)
     headline.size = Vector2(400, 62)
     headline.text = str(story.headline)
@@ -299,6 +302,7 @@ func _append_news_card() -> void:
     headline.add_theme_color_override("font_color", Color("#202832"))
     card.add_child(headline)
     var body := Label.new()
+    body.mouse_filter = Control.MOUSE_FILTER_IGNORE
     body.position = Vector2(14, 105)
     body.size = Vector2(400, 82)
     body.text = str(story.body)
@@ -307,6 +311,7 @@ func _append_news_card() -> void:
     body.add_theme_color_override("font_color", Color("#414a52"))
     card.add_child(body)
     var footer := Label.new()
+    footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
     footer.position = Vector2(14, 188)
     footer.size = Vector2(400, 20)
     footer.text = str(story.source) + "   •   " + str(story.tag)
