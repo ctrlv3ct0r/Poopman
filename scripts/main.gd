@@ -27,6 +27,9 @@ var action_layer: Control
 var background: TextureRect
 var food_hotspots: Array[Button] = []
 var food_button_ids: Array[int] = []
+var food_sprites: Array[TextureRect] = []
+var food_auras: Array[TextureRect] = []
+const FOOD_SPRITES := ["milk", "pickles", "cheese", "salami", "burger", "pizza", "chips", "noodles"]
 var rng := RandomNumberGenerator.new()
 var feed_count := 0
 var swipe_start := Vector2.ZERO
@@ -126,6 +129,8 @@ func _clear_layer() -> void:
             child.queue_free()
     food_hotspots.clear()
     food_button_ids.clear()
+    food_sprites.clear()
+    food_auras.clear()
 
 func _set_scene(path: String) -> void:
     if scene_tween and scene_tween.is_running():
@@ -196,6 +201,29 @@ func _show_eat() -> void:
     for slot in range(8):
         var food_id: int = fridge_stock[slot]
         var pos: Vector2 = FOOD_POS[slot]
+        var sprite_path := "res://assets/sprites/" + FOOD_SPRITES[slot] + ".png"
+        var aura := TextureRect.new()
+        if ResourceLoader.exists("res://assets/sprites/aura.png"):
+            aura.texture = load("res://assets/sprites/aura.png")
+        aura.position = pos - Vector2(57, 62)
+        aura.size = Vector2(114, 124)
+        aura.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        aura.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        aura.visible = false
+        action_layer.add_child(aura)
+        food_auras.append(aura)
+        var food_sprite := TextureRect.new()
+        if ResourceLoader.exists(sprite_path):
+            food_sprite.texture = load(sprite_path)
+        food_sprite.position = pos - Vector2(43, 48)
+        food_sprite.size = Vector2(86, 96)
+        food_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        food_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        food_sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        if food_sprite.texture != null:
+            action_layer.add_child(food_sprite)
+        food_sprites.append(food_sprite)
         var hot := Button.new()
         hot.position = pos - Vector2(48, 54)
         hot.size = Vector2(96, 112)
@@ -238,12 +266,14 @@ func _toggle_food(index: int, on: bool) -> void:
     else:
         selected_food.erase(index)
     status_label.text = "Нажимай на продукты внутри холодильника • выбрано %d/5" % selected_food.size()
-    if on:
-        for slot in range(food_hotspots.size()):
-            if food_button_ids[slot] == index:
-                var pulse := create_tween()
-                pulse.tween_property(food_hotspots[slot], "scale", Vector2(1.10, 1.10), 0.12)
-                pulse.tween_property(food_hotspots[slot], "scale", Vector2.ONE, 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    for slot in range(food_hotspots.size()):
+        if food_button_ids[slot] == index:
+            food_auras[slot].visible = on
+            if on:
+                var pulse := create_tween().set_parallel(true)
+                pulse.tween_property(food_sprites[slot], "scale", Vector2(1.13, 1.13), 0.12)
+                pulse.tween_property(food_sprites[slot], "scale", Vector2.ONE, 0.22).set_delay(0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+                pulse.tween_property(food_auras[slot], "modulate:a", 1.0, 0.12)
 
 func _eat_food() -> void:
     if selected_food.is_empty():
