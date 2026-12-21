@@ -29,11 +29,36 @@ var food_hotspots: Array[Button] = []
 var food_button_ids: Array[int] = []
 var rng := RandomNumberGenerator.new()
 var feed_count := 0
+var swipe_start := Vector2.ZERO
+var swipe_tracking := false
+var scene_tween: Tween
 
 func _ready() -> void:
     rng.randomize()
     _build_base()
     _show_eat()
+
+func _input(event: InputEvent) -> void:
+    if phase != Phase.WAIT:
+        return
+    if event is InputEventScreenTouch:
+        if event.pressed:
+            swipe_start = event.position
+            swipe_tracking = true
+        elif swipe_tracking:
+            var delta := event.position - swipe_start
+            swipe_tracking = false
+            if delta.y < -48.0 and absf(delta.y) > absf(delta.x) * 1.15:
+                _next_news_card()
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        if event.pressed:
+            swipe_start = event.position
+            swipe_tracking = true
+        elif swipe_tracking:
+            var delta := event.position - swipe_start
+            swipe_tracking = false
+            if delta.y < -48.0 and absf(delta.y) > absf(delta.x) * 1.15:
+                _next_news_card()
 
 func _process(delta: float) -> void:
     if phase == Phase.WAIT:
@@ -103,7 +128,15 @@ func _clear_layer() -> void:
     food_button_ids.clear()
 
 func _set_scene(path: String) -> void:
+    if scene_tween and scene_tween.is_running():
+        scene_tween.kill()
     background.texture = load(path)
+    background.modulate.a = 0.72
+    background.scale = Vector2(1.035, 1.035)
+    background.pivot_offset = Vector2(270, 480)
+    scene_tween = create_tween().set_parallel(true)
+    scene_tween.tween_property(background, "modulate:a", 1.0, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    scene_tween.tween_property(background, "scale", Vector2.ONE, 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func _panel(parent: Control, rect: Rect2, color := Color(0.055, 0.045, 0.055, 0.91), radius := 18) -> Panel:
     var p := Panel.new()
@@ -236,36 +269,40 @@ func _show_wait() -> void:
     _set_scene("res://assets/sofa_pov.svg")
     title_label.text = "POOPMAN  /  ЛЕНТА"
     timer_label.text = "ЛИСТАЙ • %02d сек" % wait_total
-    status_label.text = "Свайпай вверх и вниз. Не отрывайся."
-    var phone := _panel(action_layer, Rect2(28, 122, 484, 690), Color(0.067, 0.078, 0.106, 0.97), 28)
-    var screen := ColorRect.new()
-    screen.position = Vector2(8, 50)
-    screen.size = Vector2(468, 630)
-    screen.color = Color("#e9e7df")
-    phone.add_child(screen)
+    status_label.text = "Свайп вверх — следующая новость"
+    var phone := _panel(action_layer, Rect2(28, 122, 484, 690), Color(0.045, 0.055, 0.075, 0.97), 28)
     var feed_header := Label.new()
-    feed_header.position = Vector2(14, 10)
-    feed_header.size = Vector2(432, 36)
+    feed_header.position = Vector2(18, 12)
+    feed_header.size = Vector2(430, 36)
     feed_header.text = "ЛЕНТА  •  СЕГОДНЯ"
     feed_header.add_theme_font_size_override("font_size", 20)
-    feed_header.add_theme_color_override("font_color", Color("#252b33"))
+    feed_header.add_theme_color_override("font_color", Color("#f4eee2"))
     phone.add_child(feed_header)
-    feed_scroll = ScrollContainer.new()
-    feed_scroll.position = Vector2(10, 54)
-    feed_scroll.size = Vector2(464, 620)
-    feed_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-    feed_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-    feed_scroll.follow_focus = false
-    feed_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
-    phone.add_child(feed_scroll)
     feed_column = VBoxContainer.new()
+    feed_column.position = Vector2(14, 58)
+    feed_column.size = Vector2(456, 610)
     feed_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    feed_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    feed_column.add_theme_constant_override("separation", 12)
-    feed_scroll.add_child(feed_column)
-    for i in range(9):
-        _append_news_card()
-    feed_scroll.scroll_vertical = 0
+    phone.add_child(feed_column)
+    _append_news_card()
+    _animate_news_entry()
+
+func _next_news_card() -> void:
+    if phase != Phase.WAIT or feed_column == null:
+        return
+    for child in feed_column.get_children():
+        child.queue_free()
+    _append_news_card()
+    _animate_news_entry()
+
+func _animate_news_entry() -> void:
+    if feed_column == null or feed_column.get_child_count() == 0:
+        return
+    var card: Control = feed_column.get_child(0)
+    card.modulate.a = 0.0
+    card.position.x = 38.0
+    var t := create_tween().set_parallel(true)
+    t.tween_property(card, "modulate:a", 1.0, 0.22)
+    t.tween_property(card, "position:x", 0.0, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func _append_news_card() -> void:
     if feed_column == null:
@@ -274,51 +311,61 @@ func _append_news_card() -> void:
     feed_count += 1
     var card := Panel.new()
     card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    card.custom_minimum_size = Vector2(430, 218)
+    card.custom_minimum_size = Vector2(428, 590)
     var style := StyleBoxFlat.new()
-    style.bg_color = Color("#fffdf7")
-    style.corner_radius_top_left = 12
-    style.corner_radius_top_right = 12
-    style.corner_radius_bottom_left = 12
-    style.corner_radius_bottom_right = 12
-    style.border_width_bottom = 3
-    style.border_color = Color("#d7d0c3")
+    style.bg_color = Color("#f7f4ed")
+    style.corner_radius_top_left = 16
+    style.corner_radius_top_right = 16
+    style.corner_radius_bottom_left = 16
+    style.corner_radius_bottom_right = 16
+    style.border_width_bottom = 4
+    style.border_color = Color("#c9bca9")
     card.add_theme_stylebox_override("panel", style)
     feed_column.add_child(card)
     var category := Label.new()
-    category.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    category.position = Vector2(14, 10)
-    category.size = Vector2(400, 22)
+    category.position = Vector2(18, 18)
+    category.size = Vector2(390, 28)
     category.text = str(story.category).to_upper() + "   •   " + str(story.date)
-    category.add_theme_font_size_override("font_size", 12)
-    category.add_theme_color_override("font_color", Color("#8b443b"))
+    category.add_theme_font_size_override("font_size", 14)
+    category.add_theme_color_override("font_color", Color("#a34d3c"))
     card.add_child(category)
     var headline := Label.new()
-    headline.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    headline.position = Vector2(14, 38)
-    headline.size = Vector2(400, 62)
+    headline.position = Vector2(18, 62)
+    headline.size = Vector2(390, 175)
     headline.text = str(story.headline)
     headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    headline.add_theme_font_size_override("font_size", 19)
+    headline.add_theme_font_size_override("font_size", 23)
     headline.add_theme_color_override("font_color", Color("#202832"))
+    headline.add_theme_constant_override("line_spacing", 4)
     card.add_child(headline)
+    var separator := ColorRect.new()
+    separator.position = Vector2(18, 250)
+    separator.size = Vector2(390, 3)
+    separator.color = Color("#dfd5c7")
+    card.add_child(separator)
     var body := Label.new()
-    body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    body.position = Vector2(14, 105)
-    body.size = Vector2(400, 82)
+    body.position = Vector2(18, 275)
+    body.size = Vector2(390, 220)
     body.text = str(story.body)
     body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    body.add_theme_font_size_override("font_size", 15)
+    body.add_theme_font_size_override("font_size", 18)
     body.add_theme_color_override("font_color", Color("#414a52"))
+    body.add_theme_constant_override("line_spacing", 4)
     card.add_child(body)
     var footer := Label.new()
-    footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    footer.position = Vector2(14, 188)
-    footer.size = Vector2(400, 20)
+    footer.position = Vector2(18, 525)
+    footer.size = Vector2(390, 30)
     footer.text = str(story.source) + "   •   " + str(story.tag)
-    footer.add_theme_font_size_override("font_size", 11)
+    footer.add_theme_font_size_override("font_size", 13)
     footer.add_theme_color_override("font_color", Color("#8c9296"))
     card.add_child(footer)
+    var counter := Label.new()
+    counter.position = Vector2(18, 560)
+    counter.size = Vector2(390, 20)
+    counter.text = "НОВОСТЬ №%d  •  СВАЙП ДЛЯ ПРОДОЛЖЕНИЯ" % feed_count
+    counter.add_theme_font_size_override("font_size", 11)
+    counter.add_theme_color_override("font_color", Color("#a34d3c"))
+    card.add_child(counter)
 
 func _start_alarm() -> void:
     phase = Phase.ALARM
