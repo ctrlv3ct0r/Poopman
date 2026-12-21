@@ -7,7 +7,7 @@ func _draw() -> void:
 	var h := size.y
 	draw_rect(Rect2(Vector2(0, 0), size), Color("#1e293b"), true)
 	match kind:
-		"fridge":
+		"news":\n\t\t\tdraw_rect(Rect2(w*.12,h*.12,w*.76,h*.76), Color("#334155"), true)\n\t\t\tdraw_circle(Vector2(w*.32,h*.42), h*.12, Color("#f59e0b"))\n\t\t\tdraw_rect(Rect2(w*.52,h*.28,w*.25,h*.34), Color("#38bdf8"), true)\n\t\t\tdraw_line(Vector2(w*.2,h*.72),Vector2(w*.8,h*.72),Color("#e2e8f0"),5)\n\t\t\tdraw_circle(Vector2(w*.7,h*.2), h*.045, Color("#f472b6"))\n\t\t"fridge":
 			draw_rect(Rect2(w*0.25, h*0.08, w*0.5, h*0.82), Color("#991b1b"), true)
 			draw_rect(Rect2(w*0.29, h*0.12, w*0.42, h*0.74), Color("#fee2e2"), true)
 			draw_line(Vector2(w*0.5, h*0.12), Vector2(w*0.5, h*0.86), Color("#7f1d1d"), 5)
