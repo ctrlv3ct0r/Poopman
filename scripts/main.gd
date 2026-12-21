@@ -29,7 +29,7 @@ var food_hotspots: Array[Button] = []
 var food_button_ids: Array[int] = []
 var food_sprites: Array[TextureRect] = []
 var food_auras: Array[TextureRect] = []
-const FOOD_SPRITES := ["milk", "pickles", "cheese", "salami", "burger", "pizza", "chips", "noodles"]
+const FOOD_SPRITES := ["milk", "pickles", "coffee", "prunes", "banana", "rice", "oatmeal", "cheese"]
 var rng := RandomNumberGenerator.new()
 var feed_count := 0
 var swipe_start := Vector2.ZERO
@@ -201,10 +201,10 @@ func _show_eat() -> void:
     for slot in range(8):
         var food_id: int = fridge_stock[slot]
         var pos: Vector2 = FOOD_POS[slot]
-        var sprite_path := "res://assets/sprites/" + FOOD_SPRITES[slot] + ".png"
+        var sprite_path := "res://assets/sprites/" + FOOD_SPRITES[slot] + ".svg"
         var aura := TextureRect.new()
-        if ResourceLoader.exists("res://assets/sprites/aura.png"):
-            aura.texture = load("res://assets/sprites/aura.png")
+        if ResourceLoader.exists("res://assets/sprites/aura.svg"):
+            aura.texture = load("res://assets/sprites/aura.svg")
         aura.position = pos - Vector2(57, 62)
         aura.size = Vector2(114, 124)
         aura.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
