@@ -89,6 +89,7 @@ func _build_ui() -> void:
 	root.add_child(scene_title)
 
 	art = Control.new()
+	art.set_script(load("res://scripts/scene_art.gd"))
 	art.custom_minimum_size = Vector2(0, 210)
 	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(art)
@@ -142,10 +143,8 @@ func _button(caption: String, callback: Callable, danger := false) -> Button:
 	return b
 
 func _draw_scene(kind: String) -> void:
-	art.queue_redraw()
-	art.draw.connect(func(): pass, CONNECT_ONE_SHOT)
-	art.set_script(load("res://scripts/scene_art.gd"))
 	art.set("kind", kind)
+	art.queue_redraw()
 
 func _show_eat() -> void:
 	phase = Phase.EAT
