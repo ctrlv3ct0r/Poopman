@@ -297,6 +297,19 @@ func _show_eat() -> void:
         hot.add_theme_stylebox_override("pressed", selected)
         hot.toggled.connect(func(on: bool): _toggle_food(food_id, on))
         action_layer.add_child(hot)
+        var food_tag := Label.new()
+        food_tag.text = FOOD[food_id]
+        food_tag.position = Vector2(pos.x - 48, pos.y + 43)
+        food_tag.size = Vector2(96, 24)
+        food_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        food_tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        food_tag.add_theme_font_size_override("font_size", 12)
+        food_tag.add_theme_color_override("font_color", Color("#fff4df"))
+        food_tag.add_theme_color_override("font_shadow_color", Color("#171014"))
+        food_tag.add_theme_constant_override("shadow_offset_x", 1)
+        food_tag.add_theme_constant_override("shadow_offset_y", 1)
+        food_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        action_layer.add_child(food_tag)
         food_hotspots.append(hot)
         food_button_ids.append(food_id)
     _make_button("СЪЕСТЬ ВЫБРАННОЕ", Rect2(62, 820, 416, 62), _eat_food, true)
