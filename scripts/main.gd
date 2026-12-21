@@ -25,7 +25,8 @@ var status_label: Label
 var title_label: Label
 var action_layer: Control
 var background: TextureRect
-var food_hotspots: Array[Button] = []\nvar food_button_ids: Array[int] = []
+var food_hotspots: Array[Button] = []
+var food_button_ids: Array[int] = []
 var rng := RandomNumberGenerator.new()
 var feed_count := 0
 
@@ -98,7 +99,8 @@ func _clear_layer() -> void:
     for child in action_layer.get_children():
         if child != title_label and child != timer_label and child != status_label:
             child.queue_free()
-    food_hotspots.clear()\n    food_button_ids.clear()
+    food_hotspots.clear()
+    food_button_ids.clear()
 
 func _set_scene(path: String) -> void:
     background.texture = load(path)
@@ -187,7 +189,8 @@ func _show_eat() -> void:
         hot.add_theme_stylebox_override("pressed", selected)
         hot.toggled.connect(func(on: bool): _toggle_food(food_id, on))
         action_layer.add_child(hot)
-        food_hotspots.append(hot)\n        food_button_ids.append(food_id)
+        food_hotspots.append(hot)
+        food_button_ids.append(food_id)
     _make_button("СЪЕСТЬ ВЫБРАННОЕ", Rect2(62, 820, 416, 62), _eat_food, true)
 
 func _toggle_food(index: int, on: bool) -> void:
@@ -238,8 +241,8 @@ func _show_wait() -> void:
     status_label.text = "Свайпай вверх и вниз. Не отрывайся."
     var phone := _panel(action_layer, Rect2(28, 122, 484, 690), Color(0.067, 0.078, 0.106, 0.97), 28)
     var screen := ColorRect.new()
-    screen.position = Vector2(40, 134)
-    screen.size = Vector2(460, 666)
+    screen.position = Vector2(8, 50)
+    screen.size = Vector2(468, 630)
     screen.color = Color("#e9e7df")
     phone.add_child(screen)
     var feed_header := Label.new()
