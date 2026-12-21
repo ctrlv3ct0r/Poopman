@@ -194,9 +194,9 @@ func _toggle_food(index: int, on: bool) -> void:
     if on and selected_food.size() < 5:
         selected_food.append(index)
     elif on:
-        for b in food_hotspots:
-            if b.button_pressed and FOOD_IDS[food_hotspots.find(b)] == index:
-                b.button_pressed = false
+        for slot in range(food_hotspots.size()):
+            if food_button_ids[slot] == index:
+                food_hotspots[slot].button_pressed = false
         return
     else:
         selected_food.erase(index)
