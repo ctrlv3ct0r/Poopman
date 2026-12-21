@@ -35,6 +35,7 @@ var feed_count := 0
 var swipe_start := Vector2.ZERO
 var swipe_tracking := false
 var scene_tween: Tween
+var dirt_overlay: TextureRect
 
 func _ready() -> void:
     rng.randomize()
