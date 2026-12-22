@@ -280,21 +280,26 @@ func _set_scene(path: String) -> void:
     if scene_tween and scene_tween.is_running():
         scene_tween.kill()
     var tex: Texture2D
+    # Decode the actual file bytes instead of relying on Godot's imported cache.
+    # Some image assets have a .png suffix but contain WebP data.
     if FileAccess.file_exists(path):
         var bytes := FileAccess.get_file_as_bytes(path)
-        # Detect by file signature first: several .png assets are actually WebP files.
+        var decoded := Image.new()
+        var load_error := ERR_FILE_UNRECOGNIZED
         if bytes.size() > 12 and bytes.slice(0, 4).get_string_from_ascii() == "RIFF":
-            var decoded := Image.new()
-            if decoded.load_webp_from_buffer(bytes) == OK:
-                tex = ImageTexture.create_from_image(decoded)
+            load_error = decoded.load_webp_from_buffer(bytes)
         else:
-            tex = load(path) as Texture2D
-            if tex == null:
-                var decoded := Image.new()
-                if decoded.load_png_from_buffer(bytes) == OK:
-                    tex = ImageTexture.create_from_image(decoded)
+            load_error = decoded.load_png_from_buffer(bytes)
+            if load_error != OK:
+                load_error = decoded.load_webp_from_buffer(bytes)
+        if load_error == OK and not decoded.is_empty():
+            tex = ImageTexture.create_from_image(decoded)
+    if tex == null:
+        push_error("SCENE BACKGROUND FAILED TO LOAD: " + path)
     background.texture = tex
-    background.modulate.a = 0.72
+    background.visible = tex != null
+    background.position = Vector2.ZERO
+    background.modulate = Color.WHITE
     background.scale = Vector2(1.035, 1.035)
     background.pivot_offset = Vector2(270, 480)
     scene_tween = create_tween().set_parallel(true)
@@ -376,12 +381,12 @@ func _show_eat() -> void:
         aura.position = rect.position - Vector2(7, 7)
         aura.size = rect.size + Vector2(14, 14)
         var aura_style := StyleBoxFlat.new()
-        aura_style.bg_color = Color(1.0, 0.58, 0.06, 0.10)
+        aura_style.bg_color = Color(1.0, 0.58, 0.06, 0.025)
         aura_style.border_color = Color("#ffd45c")
         aura_style.set_border_width_all(3)
         aura_style.set_corner_radius_all(int(minf(rect.size.x, rect.size.y) * 0.48))
-        aura_style.shadow_color = Color(1.0, 0.58, 0.08, 0.88)
-        aura_style.shadow_size = 12
+        aura_style.shadow_color = Color(1.0, 0.58, 0.08, 0.95)
+        aura_style.shadow_size = 16
         aura.add_theme_stylebox_override("panel", aura_style)
         aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
         aura.visible = false
@@ -793,7 +798,7 @@ func _show_cleaning() -> void:
     clean_progress = 0.0
     clean_swipe_active = false
     _clear_layer()
-    _set_scene("res://assets/clean1.png" if ResourceLoader.exists("res://assets/clean1.png") else "res://assets/toilet_pov.svg")
+    _set_scene("res://assets/clean1.png")
     title_label.text = "ФИНАЛЬНЫЙ ЭТАП  /  CLEAN"
     timer_label.text = "ВЫБЕРИ ИНСТРУМЕНТ"
     status_label.text = "Выбери инструмент. У каждого свой способ очистки."
@@ -833,17 +838,19 @@ func _add_dirt_overlay(tool_key: String) -> void:
         push_error("CLEAN: pristine and dirty images have different dimensions")
         dirt_total_pixels = 0
         return
-    # The overlay stores only pixels that differ visibly from the pristine photo.
-    # A finger stroke paints those exact pixels with the clean image.
+    # Keep the clean photo as the base scene. The overlay contains only pixels
+    # that differ from it, so scrubbing reveals the clean image underneath.
     dirt_image = Image.create(dirty_image.get_width(), dirty_image.get_height(), false, Image.FORMAT_RGBA8)
     dirt_image.fill(Color(1, 1, 1, 0))
     dirt_total_pixels = 0
     for y in range(dirty_image.get_height()):
         for x in range(dirty_image.get_width()):
-            var a := dirty_image.get_pixel(x, y)
-            var b := clean_source_image.get_pixel(x, y)
-            var diff := absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)
+            var dirty_pixel := dirty_image.get_pixel(x, y)
+            var clean_pixel := clean_source_image.get_pixel(x, y)
+            var diff := absf(dirty_pixel.r - clean_pixel.r) + absf(dirty_pixel.g - clean_pixel.g) + absf(dirty_pixel.b - clean_pixel.b)
             if diff > 0.12:
+                dirty_pixel.a = 1.0
+                dirt_image.set_pixel(x, y, dirty_pixel)
                 dirt_total_pixels += 1
     dirt_texture = ImageTexture.create_from_image(dirt_image)
     dirt_canvas = TextureRect.new()
@@ -866,7 +873,7 @@ func _choose_tool(tool: String, tool_key: String) -> void:
     var dirty_path := "res://assets/clean%d.png" % clampi(dirt_state, 2, 8)
     if not ResourceLoader.exists(dirty_path):
         dirty_path = "res://assets/clean2.png"
-    _set_scene(dirty_path)
+    _set_scene("res://assets/clean1.png")
     _add_dirt_overlay(tool_key)
     title_label.text = "CLEAN  /  " + tool.to_upper()
     timer_label.text = "ЧИСТОТА  0%"
@@ -901,10 +908,9 @@ func _erase_dirt(point: Vector2, radius: float) -> int:
             var dy := float(y - py) / float(ry)
             if dx * dx + dy * dy <= 1.0:
                 var existing := dirt_image.get_pixel(x, y)
-                if existing.a < 0.5:
-                    var clean_pixel := clean_source_image.get_pixel(x, y)
-                    clean_pixel.a = 1.0
-                    dirt_image.set_pixel(x, y, clean_pixel)
+                if existing.a > 0.5:
+                    existing.a = 0.0
+                    dirt_image.set_pixel(x, y, existing)
                     removed += 1
     if removed > 0:
         dirt_removed_pixels += removed
