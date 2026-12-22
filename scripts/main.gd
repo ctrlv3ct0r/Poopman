@@ -754,66 +754,6 @@ func _render_news_story(story: Dictionary) -> void:
     card.add_child(counter)
 
 
-    var card := Panel.new()
-    card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    card.custom_minimum_size = Vector2(232, 500)
-    card.size = Vector2(232, 500)
-    var style := StyleBoxFlat.new()
-    style.bg_color = Color("#18212c")
-    style.bg_color.a = 0.97
-    style.corner_radius_top_left = 12
-    style.corner_radius_top_right = 12
-    style.corner_radius_bottom_left = 12
-    style.corner_radius_bottom_right = 12
-    style.border_width_bottom = 2
-    style.border_color = Color("#394655")
-    card.add_theme_stylebox_override("panel", style)
-    feed_column.add_child(card)
-    var category := Label.new()
-    category.position = Vector2(13, 14)
-    category.size = Vector2(204, 24)
-    category.text = str(story.category).to_upper() + "   •   " + str(story.date)
-    category.add_theme_font_size_override("font_size", 10)
-    category.add_theme_color_override("font_color", Color("#ffad78"))
-    card.add_child(category)
-    var headline := Label.new()
-    headline.position = Vector2(13, 48)
-    headline.size = Vector2(204, 132)
-    headline.text = str(story.headline)
-    headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    headline.add_theme_font_size_override("font_size", 16)
-    headline.add_theme_color_override("font_color", Color("#f2f4f7"))
-    headline.add_theme_constant_override("line_spacing", 3)
-    card.add_child(headline)
-    var separator := ColorRect.new()
-    separator.position = Vector2(13, 190)
-    separator.size = Vector2(204, 2)
-    separator.color = Color("#465260")
-    card.add_child(separator)
-    var body := Label.new()
-    body.position = Vector2(13, 208)
-    body.size = Vector2(204, 220)
-    body.text = str(story.body)
-    body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    body.add_theme_font_size_override("font_size", 12)
-    body.add_theme_color_override("font_color", Color("#cbd3dc"))
-    body.add_theme_constant_override("line_spacing", 3)
-    card.add_child(body)
-    var footer := Label.new()
-    footer.position = Vector2(13, 438)
-    footer.size = Vector2(204, 22)
-    footer.text = str(story.source) + "   •   " + str(story.tag)
-    footer.add_theme_font_size_override("font_size", 9)
-    footer.add_theme_color_override("font_color", Color("#9aa7b5"))
-    card.add_child(footer)
-    var counter := Label.new()
-    counter.position = Vector2(13, 472)
-    counter.size = Vector2(204, 20)
-    counter.text = "НОВОСТЬ №%d  •  СВАЙП" % feed_count
-    counter.add_theme_font_size_override("font_size", 9)
-    counter.add_theme_color_override("font_color", Color("#ffad78"))
-    card.add_child(counter)
-
 
 func _start_alarm() -> void:
     phase = Phase.ALARM
