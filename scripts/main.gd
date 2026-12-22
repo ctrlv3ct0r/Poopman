@@ -152,6 +152,7 @@ var dirt_overlay: TextureRect
 var clean_swipe_active := false
 var clean_last_point := Vector2.ZERO
 var clean_tool_key := ""
+var dirt_state := 2
 var clean_cursor: TextureRect
 var dirt_spots: Array[TextureRect] = []
 var clean_spots_total := 0
@@ -528,6 +529,7 @@ func _eat_food() -> void:
         return
     chosen_food = selected_food.duplicate()
     var combo := _combo_level()
+    dirt_state = clampi(2 + int(round(float(combo) * 0.6)), 2, 8)
     wait_total = clampi(8 + combo + rng.randi_range(-2, 3), 6, 22)
     feed_interval = clampf(3.8 - float(combo) * 0.22, 1.5, 3.8)
     required_taps = clampi(35 - combo * 2 + rng.randi_range(-2, 2), 12, 35)
@@ -746,7 +748,7 @@ func _show_cleaning() -> void:
     clean_progress = 0.0
     clean_swipe_active = false
     _clear_layer()
-    _set_scene("res://assets/toilet_pov.svg")
+    _set_scene("res://assets/clean1.png" if ResourceLoader.exists("res://assets/clean1.png") else "res://assets/toilet_pov.svg")
     title_label.text = "ФИНАЛЬНЫЙ ЭТАП  /  CLEAN"
     timer_label.text = "ВЫБЕРИ ИНСТРУМЕНТ"
     status_label.text = "Выбери инструмент. У каждого свой способ очистки."
@@ -761,32 +763,17 @@ func _add_dirt_overlay(tool_key: String) -> void:
     clean_tool_key = tool_key
     dirt_spots.clear()
     clean_spots_total = 0
-    # Transparent dirt-only texture. The toilet background remains untouched.
-    dirt_image = Image.create(540, 960, false, Image.FORMAT_RGBA8)
-    dirt_image.fill(Color(0, 0, 0, 0))
-    dirt_total_pixels = 0
     dirt_removed_pixels = 0
-    var stain_rng := RandomNumberGenerator.new()
-    stain_rng.randomize()
-    for cluster in range(34):
-        var cx := stain_rng.randf_range(210.0, 330.0)
-        var cy := stain_rng.randf_range(675.0, 815.0)
-        var rx := stain_rng.randf_range(8.0, 27.0)
-        var ry := stain_rng.randf_range(7.0, 23.0)
-        for py in range(maxi(0, int(cy - ry)), mini(960, int(cy + ry) + 1)):
-            for px in range(maxi(0, int(cx - rx)), mini(540, int(cx + rx) + 1)):
-                var dx := (float(px) - cx) / rx
-                var dy := (float(py) - cy) / ry
-                var d := dx * dx + dy * dy
-                if d <= 1.0:
-                    var alpha := clampf((1.0 - d) * stain_rng.randf_range(0.35, 0.85), 0.08, 0.78)
-                    var old := dirt_image.get_pixel(px, py)
-                    old = Color(0.28, 0.12, 0.045, maxf(old.a, alpha))
-                    dirt_image.set_pixel(px, py, old)
-    for py in range(960):
-        for px in range(540):
-            if dirt_image.get_pixel(px, py).a > 0.02:
-                dirt_total_pixels += 1
+    # clean1.png is the pristine base; clean2..clean8 are full-frame dirt layers.
+    # Erasing the upper photo reveals the pristine toilet underneath.
+    var dirt_path := "res://assets/clean%d.png" % clampi(dirt_state, 2, 8)
+    if not ResourceLoader.exists(dirt_path):
+        dirt_path = "res://assets/clean2.png"
+    dirt_image = Image.load_from_file(dirt_path)
+    if dirt_image == null or dirt_image.is_empty():
+        dirt_total_pixels = 0
+        return
+    dirt_total_pixels = dirt_image.get_width() * dirt_image.get_height()
     dirt_texture = ImageTexture.create_from_image(dirt_image)
     dirt_canvas = TextureRect.new()
     dirt_canvas.texture = dirt_texture
@@ -795,7 +782,6 @@ func _add_dirt_overlay(tool_key: String) -> void:
     dirt_canvas.stretch_mode = TextureRect.STRETCH_SCALE
     dirt_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
     action_layer.add_child(dirt_canvas)
-    # No hand/brush cursor sprite: cleaning is performed directly by touch.
     clean_cursor = null
 
 func _choose_tool(tool: String, tool_key: String) -> void:
@@ -804,7 +790,7 @@ func _choose_tool(tool: String, tool_key: String) -> void:
     clean_progress = 0.0
     clean_swipe_active = false
     _clear_layer()
-    _set_scene("res://assets/toilet_pov.svg")
+    _set_scene("res://assets/clean1.png" if ResourceLoader.exists("res://assets/clean1.png") else "res://assets/toilet_pov.svg")
     _add_dirt_overlay(tool_key)
     title_label.text = "CLEAN  /  " + tool.to_upper()
     timer_label.text = "ЧИСТОТА  0%"
@@ -872,7 +858,7 @@ func _clean_scrub(point: Vector2) -> void:
 func _cycle_complete() -> void:
     cycle += 1
     _clear_layer()
-    _set_scene("res://assets/hall.svg")
+    _set_scene("res://assets/file_00000000e2fc82128ab83df002a605b3.png" if ResourceLoader.exists("res://assets/file_00000000e2fc82128ab83df002a605b3.png") else "res://assets/hall.svg")
     title_label.text = "ЦИКЛ ПРОЙДЕН"
     timer_label.text = "ДЕНЬ %02d" % cycle
     status_label.text = "Возвращаемся к холодильнику."
