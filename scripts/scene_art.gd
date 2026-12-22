@@ -13,6 +13,40 @@ func _draw() -> void:
 			draw_rect(Rect2(w * 0.52, h * 0.28, w * 0.25, h * 0.34), Color("#38bdf8"), true)
 			draw_line(Vector2(w * 0.2, h * 0.72), Vector2(w * 0.8, h * 0.72), Color("#e2e8f0"), 5)
 			draw_circle(Vector2(w * 0.7, h * 0.2), h * 0.045, Color("#f472b6"))
+		"news_tech":
+			draw_rect(Rect2(w * 0.28, h * 0.2, w * 0.44, h * 0.58), Color("#1e293b"), true)
+			draw_rect(Rect2(w * 0.36, h * 0.3, w * 0.28, h * 0.34), Color("#38bdf8"), true)
+			for i in range(4):
+				draw_line(Vector2(w * 0.18, h * (0.28 + i * 0.14)), Vector2(w * 0.28, h * (0.28 + i * 0.14)), Color("#f59e0b"), 3)
+				draw_line(Vector2(w * 0.72, h * (0.28 + i * 0.14)), Vector2(w * 0.82, h * (0.28 + i * 0.14)), Color("#f59e0b"), 3)
+		"news_science":
+			draw_circle(Vector2(w * 0.5, h * 0.5), h * 0.27, Color("#0f766e"))
+			draw_arc(Vector2(w * 0.5, h * 0.5), h * 0.32, 0, TAU, 32, Color("#99f6e4"), 3)
+			draw_arc(Vector2(w * 0.5, h * 0.5), h * 0.18, 0, TAU, 32, Color("#fef08a"), 3)
+			draw_circle(Vector2(w * 0.5, h * 0.5), h * 0.07, Color("#fef3c7"))
+		"news_economy":
+			draw_rect(Rect2(w * 0.18, h * 0.65, w * 0.16, h * 0.2), Color("#fbbf24"), true)
+			draw_rect(Rect2(w * 0.42, h * 0.42, w * 0.16, h * 0.43), Color("#34d399"), true)
+			draw_rect(Rect2(w * 0.66, h * 0.22, w * 0.16, h * 0.63), Color("#60a5fa"), true)
+			draw_line(Vector2(w * 0.12, h * 0.86), Vector2(w * 0.88, h * 0.86), Color("#e2e8f0"), 3)
+		"news_transport":
+			draw_rect(Rect2(w * 0.12, h * 0.28, w * 0.76, h * 0.46), Color("#2563eb"), true)
+			draw_rect(Rect2(w * 0.2, h * 0.36, w * 0.24, h * 0.18), Color("#bae6fd"), true)
+			draw_rect(Rect2(w * 0.5, h * 0.36, w * 0.24, h * 0.18), Color("#bae6fd"), true)
+			draw_circle(Vector2(w * 0.3, h * 0.76), h * 0.09, Color("#111827"))
+			draw_circle(Vector2(w * 0.7, h * 0.76), h * 0.09, Color("#111827"))
+		"news_culture":
+			draw_circle(Vector2(w * 0.37, h * 0.42), h * 0.2, Color("#f59e0b"))
+			draw_circle(Vector2(w * 0.65, h * 0.42), h * 0.2, Color("#c084fc"))
+			draw_arc(Vector2(w * 0.37, h * 0.48), h * 0.12, 0.2, 2.9, 20, Color("#422006"), 3)
+			draw_arc(Vector2(w * 0.65, h * 0.48), h * 0.12, 0.2, 2.9, 20, Color("#3b0764"), 3)
+		"news_city":
+			draw_rect(Rect2(w * 0.16, h * 0.42, w * 0.2, h * 0.44), Color("#64748b"), true)
+			draw_rect(Rect2(w * 0.4, h * 0.22, w * 0.22, h * 0.64), Color("#475569"), true)
+			draw_rect(Rect2(w * 0.68, h * 0.34, w * 0.17, h * 0.52), Color("#94a3b8"), true)
+			for x in [0.22, 0.46, 0.54, 0.73]:
+				for y in [0.52, 0.66]:
+					draw_rect(Rect2(w * x, h * y, w * 0.05, h * 0.07), Color("#fde68a"), true)
 		"fridge":
 			draw_rect(Rect2(w * 0.25, h * 0.08, w * 0.5, h * 0.82), Color("#991b1b"), true)
 			draw_rect(Rect2(w * 0.29, h * 0.12, w * 0.42, h * 0.74), Color("#fee2e2"), true)
