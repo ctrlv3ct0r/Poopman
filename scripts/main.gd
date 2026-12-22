@@ -367,6 +367,9 @@ func _make_button(text_value: String, rect: Rect2, callback: Callable, danger :=
 
 func _show_eat() -> void:
     phase = Phase.EAT
+    title_label.visible = true
+    timer_label.visible = true
+    status_label.visible = true
     selected_food.clear()
     poop_taps = 0
     fridge_stock.clear()
@@ -544,7 +547,8 @@ func _eat_food() -> void:
     chosen_food = selected_food.duplicate()
     var combo := _combo_level()
     dirt_state = clampi(2 + int(round(float(combo) * 0.6)), 2, 8)
-    wait_total = clampi(8 + combo + rng.randi_range(-2, 3), 6, 22)
+    # Keep the doomscroll segment short and unpredictable for the demo build.
+    wait_total = rng.randi_range(5, 15)
     feed_interval = clampf(3.8 - float(combo) * 0.22, 1.5, 3.8)
     required_taps = clampi(35 - combo * 2 + rng.randi_range(-2, 2), 12, 35)
     _show_wait()
@@ -579,9 +583,10 @@ func _show_wait() -> void:
     swipe_tracking = false
     _clear_layer()
     _set_scene("res://assets/wait.png" if ResourceLoader.exists("res://assets/wait.png") else "res://assets/sofa_pov.svg")
-    title_label.text = "POOPMAN  /  ЛЕНТА"
-    timer_label.text = "ЛИСТАЙ • %02d сек" % wait_total
-    status_label.text = "Свайп вверх — далее • вниз — назад"
+    # All feed UI belongs to the photographed phone display, not the outer canvas.
+    title_label.visible = false
+    timer_label.visible = false
+    status_label.visible = false
     # The photo is 468x833 and is stretched to the 540x960 game canvas.
     # The visible glass area of the phone maps to this logical rectangle.
     # Keep the entire feed inside the bezel; never lay cards over the sofa/photo.
@@ -722,6 +727,9 @@ func _render_news_story(story: Dictionary) -> void:
 
 func _start_alarm() -> void:
     phase = Phase.ALARM
+    title_label.visible = true
+    timer_label.visible = true
+    status_label.visible = true
     alarm_left = 3.0
     _clear_layer()
     _set_scene("res://assets/file_00000000d3ac8212a1e1d67ee18d26b2.png")
@@ -744,12 +752,12 @@ func _enter_toilet() -> void:
     phase = Phase.TOILET
     poop_taps = 0
     _clear_layer()
-    _set_scene("res://assets/clean1.webp")
-    _add_dirt_overlay("")
+    # POOP uses the toilet scene; CLEAN has its own separate stain layer.
+    _set_scene("res://assets/toilet_pov.svg")
     title_label.text = "POOPMAN  /  СРОЧНО"
     timer_label.text = "0 / %d" % required_taps
     status_label.text = "Нажимай. Не останавливайся."
-    poop_button = _make_button("💩\nЖМИ", Rect2(175, 705, 190, 190), _poop_press, true)
+    poop_button = _make_button("💩\nЖМИ", Rect2(190, 535, 160, 160), _poop_press, true)
     for state_name in ["normal", "hover", "pressed"]:
         var round_style := StyleBoxFlat.new()
         round_style.bg_color = Color("#d65a32") if state_name != "pressed" else Color("#a83d27")
@@ -804,7 +812,7 @@ func _show_cleaning() -> void:
     clean_progress = 0.0
     clean_swipe_active = false
     _clear_layer()
-    _set_scene("res://assets/clean1.webp")
+    _set_scene("res://assets/toilet_pov.svg")
     title_label.text = "ФИНАЛЬНЫЙ ЭТАП  /  CLEAN"
     timer_label.text = "ВЫБЕРИ ИНСТРУМЕНТ"
     status_label.text = "Выбери инструмент. У каждого свой способ очистки."
@@ -820,41 +828,30 @@ func _add_dirt_overlay(tool_key: String) -> void:
     dirt_spots.clear()
     clean_spots_total = 0
     dirt_removed_pixels = 0
-    var clean_texture := ResourceLoader.load("res://assets/clean1.webp") as Texture2D
-    var dirty_path := "res://assets/clean%d.webp" % clampi(dirt_state, 2, 8)
-    var dirty_texture := ResourceLoader.load(dirty_path) as Texture2D
-    if clean_texture == null or dirty_texture == null:
-        push_error("CLEAN: imported WebP texture missing: " + dirty_path)
+    # Use a dedicated transparent stain texture, positioned exactly over the bowl.
+    # Never derive dirt by color-thresholding a second photograph: that made the
+    # entire scene look dirty and left CLEAN dependent on unrelated photo colors.
+    var stain_texture := ResourceLoader.load("res://assets/clean_dirt.svg") as Texture2D
+    if stain_texture == null:
+        push_error("CLEAN: clean_dirt.svg could not be loaded")
         dirt_total_pixels = 0
         return
-    clean_source_image = clean_texture.get_image()
-    var dirty_image := dirty_texture.get_image()
-    if clean_source_image == null or dirty_image == null or clean_source_image.is_empty() or dirty_image.is_empty():
-        push_error("CLEAN: imported texture has no readable image data")
+    var stain_source := stain_texture.get_image()
+    if stain_source == null or stain_source.is_empty():
+        push_error("CLEAN: stain texture has no image data")
         dirt_total_pixels = 0
         return
-    if dirty_image.get_width() != clean_source_image.get_width() or dirty_image.get_height() != clean_source_image.get_height():
-        push_error("CLEAN: pristine and dirty images have different dimensions")
-        dirt_total_pixels = 0
-        return
-    # The dirty/clean files are separate photos, not aligned layers. Pixel diff
-    # marked the whole screen. Isolate only warm brown/orange stain pixels.
-    dirt_image = Image.create(dirty_image.get_width(), dirty_image.get_height(), false, Image.FORMAT_RGBA8)
+    stain_source.resize(350, 235, Image.INTERPOLATE_LANCZOS)
+    dirt_image = Image.create(540, 960, false, Image.FORMAT_RGBA8)
     dirt_image.fill(Color(1, 1, 1, 0))
+    dirt_image.blit_rect(stain_source, Rect2i(Vector2i.ZERO, stain_source.get_size()), Vector2i(95, 520))
     dirt_total_pixels = 0
-    for y in range(dirty_image.get_height()):
-        var ny := float(y) / float(dirty_image.get_height())
-        for x in range(dirty_image.get_width()):
-            var nx := float(x) / float(dirty_image.get_width())
-            if nx < 0.10 or nx > 0.88 or ny < 0.05 or ny > 0.78:
-                continue
-            var px := dirty_image.get_pixel(x, y)
-            if px.r > 0.28 and px.g > 0.12 and px.r > px.g * 1.12 and px.g > px.b * 1.12 and (px.r - px.b) > 0.12:
-                px.a = 1.0
-                dirt_image.set_pixel(x, y, px)
+    for y in range(dirt_image.get_height()):
+        for x in range(dirt_image.get_width()):
+            if dirt_image.get_pixel(x, y).a > 0.05:
                 dirt_total_pixels += 1
     if dirt_total_pixels < 100:
-        push_error("CLEAN: no stain pixels detected in " + dirty_path)
+        push_error("CLEAN: stain overlay is empty")
         dirt_total_pixels = 0
         return
     dirt_texture = ImageTexture.create_from_image(dirt_image)
@@ -878,7 +875,7 @@ func _choose_tool(tool: String, tool_key: String) -> void:
     var dirty_path := "res://assets/clean%d.webp" % clampi(dirt_state, 2, 8)
     if not ResourceLoader.exists(dirty_path):
         dirty_path = "res://assets/clean2.webp"
-    _set_scene("res://assets/clean1.webp")
+    _set_scene("res://assets/toilet_pov.svg")
     _add_dirt_overlay(tool_key)
     title_label.text = "CLEAN  /  " + tool.to_upper()
     timer_label.text = "ЧИСТОТА  0%"
@@ -887,14 +884,14 @@ func _choose_tool(tool: String, tool_key: String) -> void:
         instruction = "СЕКРЕТНАЯ ВИЛКА! Не спрашивай, почему она работает."
     status_label.text = instruction
     var tool_hint := Label.new()
-    tool_hint.position = Vector2(30, 690)
-    tool_hint.size = Vector2(480, 36)
+    tool_hint.position = Vector2(30, 830)
+    tool_hint.size = Vector2(480, 32)
     tool_hint.text = "ИНСТРУМЕНТ: " + tool.to_upper() + "  •  ВОДИ ПО ПЯТНАМ"
     tool_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    tool_hint.add_theme_font_size_override("font_size", 16)
+    tool_hint.add_theme_font_size_override("font_size", 15)
     tool_hint.add_theme_color_override("font_color", Color("#fff0d5"))
     action_layer.add_child(tool_hint)
-    _make_button("СМЕНИТЬ ИНСТРУМЕНТ", Rect2(70, 790, 400, 68), _show_cleaning)
+    _make_button("СМЕНИТЬ ИНСТРУМЕНТ", Rect2(70, 870, 400, 58), _show_cleaning)
 
 func _erase_dirt(point: Vector2, radius: float) -> int:
     if dirt_image == null or dirt_canvas == null or clean_source_image == null:
@@ -929,13 +926,15 @@ func _clean_scrub(point: Vector2) -> void:
     var radius := 36.0
     match clean_tool_key:
         "toothbrush":
-            radius = 24.0
+            radius = 18.0
+        "toilet_brush":
+            radius = 42.0
         "sponge":
-            radius = 52.0
+            radius = 54.0
         "glove":
-            radius = 32.0
+            radius = 30.0
         "fork":
-            radius = 19.0
+            radius = 14.0
     var removed := _erase_dirt(point, radius)
     if removed > 0:
         clean_progress = float(dirt_removed_pixels) / float(maxi(dirt_total_pixels, 1))
@@ -948,7 +947,7 @@ func _clean_scrub(point: Vector2) -> void:
 func _cycle_complete() -> void:
     cycle += 1
     _clear_layer()
-    _set_scene("res://assets/file_00000000d3ac8212a1e1d67ee18d26b2.png" if ResourceLoader.exists("res://assets/file_00000000d3ac8212a1e1d67ee18d26b2.png") else "res://assets/file_00000000d3ac8212a1e1d67ee18d26b2.png")
+    _set_scene("res://assets/fridge_pov.svg")
     title_label.text = "ЦИКЛ ПРОЙДЕН"
     timer_label.text = "ДЕНЬ %02d" % cycle
     status_label.text = "Возвращаемся к холодильнику."
