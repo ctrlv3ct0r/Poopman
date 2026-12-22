@@ -35,7 +35,7 @@ const STORIES := [
 {"category":"ЭКОНОМИКА","date":"22:13","headline":"Аналитики признали последнюю картофелину в пакете главным индикатором семейной экономики","body":"Если её никто не берёт, значит все ждут, что кто-то почистит. Исследование уже используют в переговорах о распределении домашних обязанностей.","source":"Деловой район","tag":"#дом"},
 {"category":"ОБЩЕСТВО","date":"22:46","headline":"Мужчина три дня искал очки, которые всё это время были на нём","body":"История получила продолжение: после находки он начал искать телефон, подсвечивая комнату фонариком этого же телефона. Родные попросили не превращать случай в семейный сериал.","source":"Люди и истории","tag":"#память"}
 ]
-# 36 subjects × 36 events × 40 follow-ups = 51,840 distinct generated story combinations.
+# 36 subjects × 36 events × 41 follow-ups = 53,136 distinct generated story combinations.
 const GENERATED_SUBJECTS := [
     ["ТЕХНОЛОГИИ", "Умный домофон"],
     ["ТЕХНОЛОГИИ", "Робот-пылесос"],
@@ -171,6 +171,9 @@ func _reshuffle() -> void:
         order.append(i)
     order.shuffle()
     cursor = 0
+
+func get_variant_count() -> int:
+    return GENERATED_SUBJECTS.size() * GENERATED_EVENTS.size() * GENERATED_DETAILS.size()
 
 func next_story() -> Dictionary:
     if cursor < order.size():
