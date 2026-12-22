@@ -360,12 +360,12 @@ func _show_eat() -> void:
         aura.position = rect.position
         aura.size = rect.size
         var aura_style := StyleBoxFlat.new()
-        aura_style.bg_color = Color(1.0, 0.68, 0.12, 0.13)
+        aura_style.bg_color = Color(1.0, 0.68, 0.12, 0.035)
         aura_style.border_color = Color(1.0, 0.78, 0.28, 0.98)
-        aura_style.set_border_width_all(3)
-        aura_style.set_corner_radius_all(18)
+        aura_style.set_border_width_all(2)
+        aura_style.set_corner_radius_all(58)
         aura_style.shadow_color = Color(1.0, 0.58, 0.08, 0.9)
-        aura_style.shadow_size = 22
+        aura_style.shadow_size = 12
         aura.add_theme_stylebox_override("panel", aura_style)
         aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
         aura.visible = false
@@ -563,21 +563,21 @@ func _show_wait() -> void:
     status_label.text = "Свайп вверх — следующая новость"
     # Bounds align the UI to the actual glass display in the 468x832 source photo.
     var phone := Control.new()
-    phone.position = Vector2(137, 176)
-    phone.size = Vector2(326, 640)
+    phone.position = Vector2(150, 190)
+    phone.size = Vector2(290, 575)
     phone.clip_contents = true
     phone.mouse_filter = Control.MOUSE_FILTER_IGNORE
     action_layer.add_child(phone)
     var feed_header := Label.new()
-    feed_header.position = Vector2(14, 12)
-    feed_header.size = Vector2(298, 32)
+    feed_header.position = Vector2(10, 8)
+    feed_header.size = Vector2(270, 28)
     feed_header.text = "ЛЕНТА  •  СЕГОДНЯ"
     feed_header.add_theme_font_size_override("font_size", 15)
     feed_header.add_theme_color_override("font_color", Color("#e8edf4"))
     phone.add_child(feed_header)
     feed_column = VBoxContainer.new()
-    feed_column.position = Vector2(12, 52)
-    feed_column.size = Vector2(302, 570)
+    feed_column.position = Vector2(8, 42)
+    feed_column.size = Vector2(274, 520)
     feed_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
     phone.add_child(feed_column)
     _append_news_card()
@@ -609,7 +609,7 @@ func _append_news_card() -> void:
     feed_count += 1
     var card := Panel.new()
     card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    card.custom_minimum_size = Vector2(286, 566)
+    card.custom_minimum_size = Vector2(258, 510)
     var style := StyleBoxFlat.new()
     style.bg_color = Color("#18212c")
     style.bg_color.a = 0.96
@@ -694,7 +694,7 @@ func _enter_toilet() -> void:
     title_label.text = "POOPMAN  /  СРОЧНО"
     timer_label.text = "0 / %d" % required_taps
     status_label.text = "Нажимай. Не останавливайся."
-    poop_button = _make_button("💩\nЖМИ", Rect2(180, 260, 180, 180), _poop_press, true)
+    poop_button = _make_button("💩\nЖМИ", Rect2(180, 390, 180, 180), _poop_press, true)
     for state_name in ["normal", "hover", "pressed"]:
         var round_style := StyleBoxFlat.new()
         round_style.bg_color = Color("#d65a32") if state_name != "pressed" else Color("#a83d27")
