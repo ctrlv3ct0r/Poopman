@@ -792,7 +792,10 @@ const EAT_LAYOUTS := {
     "eat5.png": {"ids":[0,3,4,7,8,1,9,12,13,10,14,5], "pos":[Vector2(105,245),Vector2(205,290),Vector2(285,260),Vector2(360,300),Vector2(440,290),Vector2(145,445),Vector2(300,445),Vector2(420,445),Vector2(145,600),Vector2(300,600),Vector2(420,600),Vector2(390,760)]},
     "eat6.png": {"ids":[0,3,4,7,8,1,10,9,11,13,5,6], "pos":[Vector2(125,265),Vector2(205,285),Vector2(285,255),Vector2(405,270),Vector2(150,440),Vector2(300,440),Vector2(420,440),Vector2(145,600),Vector2(300,600),Vector2(420,600),Vector2(165,800),Vector2(390,800)]},
     "eat7.png": {"ids":[0,3,4,9,14,7,8,1,12,10,13,5], "pos":[Vector2(125,265),Vector2(210,300),Vector2(290,265),Vector2(420,270),Vector2(150,445),Vector2(300,445),Vector2(420,445),Vector2(150,600),Vector2(300,600),Vector2(420,600),Vector2(165,800),Vector2(390,800)]},
-    "eat8.png": {"ids":[0,3,4,7,1,8,10,11,13,5,6,14], "pos":[Vector2(125,265),Vector2(210,300),Vector2(290,265),Vector2(420,270),Vector2(150,445),Vector2(300,445),Vector2(420,445),Vector2(150,600),Vector2(300,600),Vector2(420,600),Vector2(165,800),Vector2(390,800)]}
+    "eat8.png": {"ids":[0,3,4,7,1,8,10,11,13,5,6,14], "pos":[Vector2(125,265),Vector2(210,300),Vector2(290,265),Vector2(420,270),Vector2(150,445),Vector2(300,445),Vector2(420,445),Vector2(150,600),Vector2(300,600),Vector2(420,600),Vector2(165,800),Vector2(390,800)]},
+    "eat9.png": {"ids":[2,7,8,6,1,10,13,9,8,14,11,5], "pos":[Vector2(125,265),Vector2(240,300),Vector2(345,300),Vector2(430,300),Vector2(150,445),Vector2(300,445),Vector2(420,445),Vector2(145,600),Vector2(300,600),Vector2(435,600),Vector2(165,800),Vector2(390,800)]},
+    "eat10.png": {"ids":[2,4,3,15,7,8,1,9,13,10,11,5], "pos":[Vector2(125,265),Vector2(240,300),Vector2(345,300),Vector2(430,300),Vector2(150,445),Vector2(300,445),Vector2(420,445),Vector2(145,600),Vector2(300,600),Vector2(435,600),Vector2(165,800),Vector2(390,800)]},
+    "eat11.png": {"ids":[2,7,8,10,1,9,11,13,5,14,6,8], "pos":[Vector2(125,265),Vector2(240,300),Vector2(345,300),Vector2(430,300),Vector2(150,445),Vector2(300,445),Vector2(420,445),Vector2(145,600),Vector2(300,600),Vector2(435,600),Vector2(165,800),Vector2(390,800)]}
 }
 const EAT_BACKGROUNDS := ["eat.png", "eat1.webp", "eat2.png", "eat4.png", "eat5.png", "eat6.png", "eat7.png", "eat8.png", "eat9.png", "eat10.png", "eat11.png"]
 const EAT_ITEM_MAP := {
