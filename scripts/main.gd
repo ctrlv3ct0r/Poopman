@@ -143,6 +143,7 @@ var feed_interval := 2.8
 var poop_button: Button
 var poop_flash: ColorRect
 var dirt_image: Image
+var clean_source_image: Image
 var dirt_texture: ImageTexture
 var dirt_canvas: TextureRect
 var dirt_total_pixels := 0
@@ -203,8 +204,8 @@ func _input(event: InputEvent) -> void:
         elif swipe_tracking:
             var swipe_delta: Vector2 = event.position - swipe_start
             swipe_tracking = false
-            if swipe_delta.y < -48.0 and absf(swipe_delta.y) > absf(swipe_delta.x) * 1.15:
-                _next_news_card()
+            if absf(swipe_delta.y) > 48.0 and absf(swipe_delta.y) > absf(swipe_delta.x) * 1.15:
+                _next_news_card(1 if swipe_delta.y < 0.0 else -1)
 
 func _process(delta: float) -> void:
     if phase == Phase.WAIT:
@@ -362,10 +363,10 @@ func _show_eat() -> void:
         var aura_style := StyleBoxFlat.new()
         aura_style.bg_color = Color(1.0, 0.68, 0.12, 0.0)
         aura_style.border_color = Color("#ffd45c")
-        aura_style.set_border_width_all(4)
-        aura_style.set_corner_radius_all(28)
-        aura_style.shadow_color = Color(1.0, 0.58, 0.08, 0.95)
-        aura_style.shadow_size = 18
+        aura_style.set_border_width_all(3)
+        aura_style.set_corner_radius_all(32)
+        aura_style.shadow_color = Color(1.0, 0.58, 0.08, 0.0)
+        aura_style.shadow_size = 0
         aura.add_theme_stylebox_override("panel", aura_style)
         aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
         aura.visible = false
@@ -731,6 +732,9 @@ func _enter_toilet() -> void:
         poop_button.add_theme_stylebox_override(state_name, round_style)
     poop_button.add_theme_font_size_override("font_size", 28)
     poop_button.pivot_offset = poop_button.size * 0.5
+    poop_button.focus_mode = Control.FOCUS_NONE
+    var no_focus := StyleBoxEmpty.new()
+    poop_button.add_theme_stylebox_override("focus", no_focus)
     poop_flash = ColorRect.new()
     poop_flash.color = Color(0.85, 0.04, 0.04, 0.0)
     poop_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -783,19 +787,18 @@ func _add_dirt_overlay(tool_key: String) -> void:
     dirt_spots.clear()
     clean_spots_total = 0
     dirt_removed_pixels = 0
-    # clean1.png is the pristine base; clean2..clean8 are full-frame dirt layers.
-    # Erasing the upper photo reveals the pristine toilet underneath.
-    var dirt_path := "res://assets/clean%d.png" % clampi(dirt_state, 2, 8)
-    if not ResourceLoader.exists(dirt_path):
-        dirt_path = "res://assets/clean2.png"
-    var dirt_texture_source := load(dirt_path) as Texture2D
-    if dirt_texture_source == null:
+    # The dirty photo is the base. A transparent clean-photo layer is painted
+    # into the finger path, so scrubbing visibly restores the pristine toilet.
+    var clean_source := load("res://assets/clean1.png") as Texture2D
+    if clean_source == null:
         dirt_total_pixels = 0
         return
-    dirt_image = dirt_texture_source.get_image()
-    if dirt_image == null or dirt_image.is_empty():
+    clean_source_image = clean_source.get_image()
+    if clean_source_image == null or clean_source_image.is_empty():
         dirt_total_pixels = 0
         return
+    dirt_image = Image.create(clean_source_image.get_width(), clean_source_image.get_height(), false, Image.FORMAT_RGBA8)
+    dirt_image.fill(Color(1, 1, 1, 0))
     dirt_total_pixels = dirt_image.get_width() * dirt_image.get_height()
     dirt_texture = ImageTexture.create_from_image(dirt_image)
     dirt_canvas = TextureRect.new()
@@ -814,7 +817,10 @@ func _choose_tool(tool: String, tool_key: String) -> void:
     clean_progress = 0.0
     clean_swipe_active = false
     _clear_layer()
-    _set_scene("res://assets/clean1.png" if ResourceLoader.exists("res://assets/clean1.png") else "res://assets/toilet_pov.svg")
+    var dirty_path := "res://assets/clean%d.png" % clampi(dirt_state, 2, 8)
+    if not ResourceLoader.exists(dirty_path):
+        dirty_path = "res://assets/clean2.png"
+    _set_scene(dirty_path)
     _add_dirt_overlay(tool_key)
     title_label.text = "CLEAN  /  " + tool.to_upper()
     timer_label.text = "ЧИСТОТА  0%"
@@ -849,9 +855,10 @@ func _erase_dirt(point: Vector2, radius: float) -> int:
             var dy := float(y - py) / float(ry)
             if dx * dx + dy * dy <= 1.0:
                 var c := dirt_image.get_pixel(x, y)
-                if c.a > 0.02:
-                    c.a = 0.0
-                    dirt_image.set_pixel(x, y, c)
+                if c.a < 0.98:
+                    var clean_pixel := clean_source_image.get_pixel(x, y)
+                    clean_pixel.a = 1.0
+                    dirt_image.set_pixel(x, y, clean_pixel)
                     removed += 1
     if removed > 0:
         dirt_removed_pixels += removed
