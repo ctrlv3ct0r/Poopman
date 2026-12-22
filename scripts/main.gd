@@ -396,6 +396,116 @@ func _show_eat() -> void:
         food_button_ids.append(food_id)
     _make_button("СЪЕСТЬ ВЫБРАННОЕ", Rect2(62, 820, 416, 62), _eat_food, true)
 
+
+func _eat_items_for_background(name: String) -> Array:
+    # Coordinates are authored in the 540x960 game canvas, against each exact fridge image.
+    match name:
+        "eat2.png":
+            return [
+                [Vector2(77, 145), Vector2(78, 180), 0], [Vector2(235, 220), Vector2(150, 100), 4],
+                [Vector2(205, 282), Vector2(112, 100), 14], [Vector2(280, 282), Vector2(75, 105), 14],
+                [Vector2(336, 282), Vector2(92, 105), 14], [Vector2(394, 258), Vector2(90, 145), 3],
+                [Vector2(432, 298), Vector2(92, 82), 7], [Vector2(130, 407), Vector2(130, 110), 5],
+                [Vector2(295, 400), Vector2(145, 115), 8], [Vector2(255, 438), Vector2(100, 82), 7],
+                [Vector2(330, 438), Vector2(100, 82), 7], [Vector2(430, 425), Vector2(125, 100), 14],
+                [Vector2(130, 530), Vector2(105, 145), 1], [Vector2(285, 520), Vector2(180, 125), 8],
+                [Vector2(430, 520), Vector2(125, 125), 6], [Vector2(145, 638), Vector2(140, 90), 8],
+                [Vector2(265, 638), Vector2(105, 95), 12], [Vector2(400, 638), Vector2(150, 105), 6],
+                [Vector2(150, 775), Vector2(170, 100), 6], [Vector2(390, 775), Vector2(170, 100), 14]
+            ]
+        "eat4.png":
+            return [
+                [Vector2(105, 235), Vector2(78, 170), 0], [Vector2(200, 270), Vector2(105, 105), 14],
+                [Vector2(285, 250), Vector2(100, 105), 4], [Vector2(365, 265), Vector2(85, 130), 3],
+                [Vector2(430, 260), Vector2(100, 160), 1], [Vector2(120, 415), Vector2(120, 110), 5],
+                [Vector2(270, 410), Vector2(120, 115), 8], [Vector2(420, 415), Vector2(135, 110), 6],
+                [Vector2(125, 520), Vector2(100, 130), 1], [Vector2(220, 520), Vector2(100, 130), 3],
+                [Vector2(330, 520), Vector2(110, 120), 6], [Vector2(430, 520), Vector2(110, 135), 8],
+                [Vector2(100, 650), Vector2(100, 100), 15], [Vector2(240, 650), Vector2(115, 100), 7],
+                [Vector2(345, 650), Vector2(110, 100), 14], [Vector2(440, 650), Vector2(90, 100), 1],
+                [Vector2(165, 775), Vector2(185, 95), 6], [Vector2(400, 775), Vector2(180, 95), 14],
+                [Vector2(155, 875), Vector2(170, 75), 14], [Vector2(390, 875), Vector2(180, 75), 14]
+            ]
+        "eat5.png":
+            return [
+                [Vector2(105, 235), Vector2(82, 170), 0], [Vector2(195, 270), Vector2(100, 120), 3],
+                [Vector2(270, 255), Vector2(125, 110), 4], [Vector2(415, 260), Vector2(120, 150), 8],
+                [Vector2(300, 300), Vector2(105, 85), 14], [Vector2(145, 410), Vector2(110, 95), 14],
+                [Vector2(285, 415), Vector2(125, 115), 6], [Vector2(420, 415), Vector2(150, 120), 8],
+                [Vector2(145, 540), Vector2(100, 120), 15], [Vector2(275, 550), Vector2(120, 145), 1],
+                [Vector2(410, 550), Vector2(110, 145), 11], [Vector2(120, 670), Vector2(115, 100), 14],
+                [Vector2(275, 670), Vector2(165, 100), 6], [Vector2(430, 670), Vector2(120, 105), 13],
+                [Vector2(160, 790), Vector2(180, 95), 6], [Vector2(390, 790), Vector2(170, 95), 14],
+                [Vector2(175, 875), Vector2(190, 75), 14], [Vector2(400, 875), Vector2(170, 75), 14]
+            ]
+        "eat6.png":
+            return [
+                [Vector2(110, 235), Vector2(85, 175), 0], [Vector2(200, 270), Vector2(105, 120), 3],
+                [Vector2(300, 255), Vector2(130, 130), 4], [Vector2(430, 260), Vector2(105, 160), 1],
+                [Vector2(145, 410), Vector2(130, 115), 5], [Vector2(285, 410), Vector2(130, 130), 7],
+                [Vector2(425, 410), Vector2(150, 115), 8], [Vector2(145, 545), Vector2(130, 115), 6],
+                [Vector2(290, 545), Vector2(145, 120), 8], [Vector2(430, 545), Vector2(130, 115), 6],
+                [Vector2(145, 670), Vector2(110, 105), 9], [Vector2(250, 670), Vector2(115, 105), 9],
+                [Vector2(390, 670), Vector2(160, 105), 8], [Vector2(150, 790), Vector2(170, 100), 6],
+                [Vector2(390, 790), Vector2(170, 100), 14], [Vector2(160, 880), Vector2(180, 75), 6]
+            ]
+        "eat7.png":
+            return [
+                [Vector2(105, 235), Vector2(85, 175), 0], [Vector2(210, 270), Vector2(100, 120), 3],
+                [Vector2(335, 250), Vector2(95, 145), 4], [Vector2(430, 260), Vector2(105, 165), 9],
+                [Vector2(150, 415), Vector2(145, 120), 6], [Vector2(290, 415), Vector2(150, 135), 8],
+                [Vector2(420, 415), Vector2(130, 115), 7], [Vector2(145, 545), Vector2(115, 115), 15],
+                [Vector2(280, 545), Vector2(130, 145), 1], [Vector2(430, 545), Vector2(130, 125), 6],
+                [Vector2(145, 670), Vector2(120, 105), 14], [Vector2(285, 670), Vector2(115, 105), 14],
+                [Vector2(420, 670), Vector2(125, 105), 8], [Vector2(150, 790), Vector2(170, 100), 6],
+                [Vector2(390, 790), Vector2(175, 105), 14], [Vector2(280, 875), Vector2(250, 75), 6]
+            ]
+        "eat8.png":
+            return [
+                [Vector2(105, 235), Vector2(85, 175), 0], [Vector2(215, 270), Vector2(110, 120), 3],
+                [Vector2(330, 270), Vector2(135, 130), 4], [Vector2(430, 260), Vector2(110, 160), 1],
+                [Vector2(130, 415), Vector2(130, 110), 5], [Vector2(275, 415), Vector2(145, 120), 8],
+                [Vector2(430, 415), Vector2(130, 115), 14], [Vector2(140, 545), Vector2(125, 125), 6],
+                [Vector2(285, 545), Vector2(135, 130), 8], [Vector2(430, 545), Vector2(120, 130), 1],
+                [Vector2(145, 670), Vector2(140, 105), 8], [Vector2(290, 670), Vector2(135, 105), 7],
+                [Vector2(430, 670), Vector2(130, 105), 14], [Vector2(150, 790), Vector2(170, 100), 6],
+                [Vector2(390, 790), Vector2(170, 100), 14], [Vector2(160, 875), Vector2(170, 75), 6]
+            ]
+        "eat9.png":
+            return [
+                [Vector2(110, 235), Vector2(90, 175), 9], [Vector2(230, 270), Vector2(135, 120), 14],
+                [Vector2(335, 270), Vector2(110, 125), 7], [Vector2(430, 260), Vector2(115, 155), 3],
+                [Vector2(140, 415), Vector2(120, 115), 5], [Vector2(290, 415), Vector2(140, 115), 6],
+                [Vector2(430, 415), Vector2(135, 115), 14], [Vector2(140, 545), Vector2(120, 120), 1],
+                [Vector2(280, 545), Vector2(150, 135), 13], [Vector2(430, 545), Vector2(110, 120), 9],
+                [Vector2(145, 670), Vector2(140, 105), 8], [Vector2(290, 670), Vector2(135, 105), 14],
+                [Vector2(430, 670), Vector2(130, 105), 14], [Vector2(150, 790), Vector2(170, 100), 6],
+                [Vector2(390, 790), Vector2(170, 100), 14], [Vector2(160, 875), Vector2(180, 75), 6]
+            ]
+        "eat10.png":
+            return [
+                [Vector2(110, 235), Vector2(90, 175), 9], [Vector2(235, 270), Vector2(130, 120), 4],
+                [Vector2(365, 270), Vector2(110, 130), 3], [Vector2(445, 270), Vector2(95, 140), 15],
+                [Vector2(145, 415), Vector2(130, 115), 5], [Vector2(285, 415), Vector2(125, 120), 7],
+                [Vector2(430, 415), Vector2(145, 115), 8], [Vector2(145, 545), Vector2(140, 120), 6],
+                [Vector2(285, 545), Vector2(130, 120), 1], [Vector2(430, 545), Vector2(135, 120), 8],
+                [Vector2(145, 670), Vector2(150, 105), 6], [Vector2(290, 670), Vector2(125, 105), 8],
+                [Vector2(430, 670), Vector2(130, 105), 14], [Vector2(150, 790), Vector2(175, 100), 6],
+                [Vector2(390, 790), Vector2(175, 100), 14], [Vector2(280, 875), Vector2(260, 75), 6]
+            ]
+        "eat11.png":
+            return [
+                [Vector2(110, 235), Vector2(90, 175), 9], [Vector2(230, 270), Vector2(135, 120), 14],
+                [Vector2(350, 270), Vector2(110, 120), 7], [Vector2(445, 270), Vector2(110, 145), 10],
+                [Vector2(145, 415), Vector2(135, 115), 5], [Vector2(290, 415), Vector2(150, 125), 8],
+                [Vector2(435, 415), Vector2(145, 115), 6], [Vector2(145, 545), Vector2(120, 130), 8],
+                [Vector2(280, 545), Vector2(135, 135), 1], [Vector2(430, 545), Vector2(130, 130), 6],
+                [Vector2(145, 670), Vector2(145, 105), 6], [Vector2(290, 670), Vector2(135, 105), 11],
+                [Vector2(430, 670), Vector2(130, 105), 11], [Vector2(150, 790), Vector2(175, 100), 6],
+                [Vector2(390, 790), Vector2(175, 100), 14], [Vector2(280, 875), Vector2(260, 75), 8]
+            ]
+    return EAT_ITEM_MAP.get(name, EAT_ITEM_MAP["eat.png"])
+
 func _toggle_food(index: int, on: bool, slot: int = -1) -> void:
     if on and selected_food.size() < 5:
         if not selected_food.has(index):
