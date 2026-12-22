@@ -125,6 +125,7 @@ var cycle := 1
 var news = NewsGeneratorScript.new()
 var feed_scroll: ScrollContainer
 var feed_column: VBoxContainer
+var feed_viewport: Control
 var timer_label: Label
 var status_label: Label
 var title_label: Label
@@ -166,6 +167,51 @@ func _ready() -> void:
     _show_eat()
 
 func _input(event: InputEvent) -> void:
+    if phase == Phase.CLEAN and clean_tool != "":
+        if event is InputEventScreenTouch:
+            if event.pressed:
+                clean_swipe_active = true
+                clean_last_point = event.position
+                _clean_scrub(event.position)
+            else:
+                clean_swipe_active = false
+        elif event is InputEventScreenDrag and clean_swipe_active:
+            clean_last_point = event.position
+            _clean_scrub(event.position)
+        elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+            clean_swipe_active = event.pressed
+            clean_last_point = event.position
+            if event.pressed:
+                _clean_scrub(event.position)
+        elif event is InputEventMouseMotion and clean_swipe_active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+            clean_last_point = event.position
+            _clean_scrub(event.position)
+        return
+    if phase != Phase.WAIT or not is_instance_valid(feed_viewport):
+        return
+    var inside_start := feed_viewport.get_global_rect().has_point(swipe_start)
+    if event is InputEventScreenTouch:
+        if event.pressed:
+            swipe_start = event.position
+            swipe_tracking = feed_viewport.get_global_rect().has_point(event.position)
+        elif swipe_tracking:
+            var swipe_delta: Vector2 = event.position - swipe_start
+            var inside_end := feed_viewport.get_global_rect().has_point(event.position)
+            swipe_tracking = false
+            if inside_end and absf(swipe_delta.y) > 42.0 and absf(swipe_delta.y) > absf(swipe_delta.x) * 1.15:
+                _next_news_card(1 if swipe_delta.y < 0.0 else -1)
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        if event.pressed:
+            swipe_start = event.position
+            swipe_tracking = feed_viewport.get_global_rect().has_point(event.position)
+        elif swipe_tracking:
+            var swipe_delta: Vector2 = event.position - swipe_start
+            var inside_end := feed_viewport.get_global_rect().has_point(event.position)
+            swipe_tracking = false
+            if inside_end and absf(swipe_delta.y) > 42.0 and absf(swipe_delta.y) > absf(swipe_delta.x) * 1.15:
+                _next_news_card(1 if swipe_delta.y < 0.0 else -1)
+
+
     if phase == Phase.CLEAN and clean_tool != "":
         if event is InputEventScreenTouch:
             if event.pressed:
@@ -564,6 +610,44 @@ func _show_wait() -> void:
     wait_left = float(wait_total)
     feed_count = 0
     feed_history.clear()
+    for i in range(3):
+        feed_history.append(news.next_story())
+    feed_history_index = feed_history.size() - 1
+    feed_auto_left = 0.0
+    swipe_tracking = false
+    _clear_layer()
+    _set_scene("res://assets/wait.png" if ResourceLoader.exists("res://assets/wait.png") else "res://assets/sofa_pov.svg")
+    title_label.text = "POOPMAN  /  ЛЕНТА"
+    timer_label.text = "ЛИСТАЙ • %02d сек" % wait_total
+    status_label.text = "Свайп вверх — далее • вниз — назад"
+    # A straight, clipped viewport: every feed pixel stays inside the screen frame.
+    feed_viewport = Control.new()
+    feed_viewport.position = Vector2(18, 145)
+    feed_viewport.size = Vector2(504, 690)
+    feed_viewport.clip_contents = true
+    feed_viewport.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    action_layer.add_child(feed_viewport)
+    var feed_header := Label.new()
+    feed_header.position = Vector2(12, 8)
+    feed_header.size = Vector2(480, 26)
+    feed_header.text = "ЛЕНТА  •  СЕГОДНЯ"
+    feed_header.add_theme_font_size_override("font_size", 14)
+    feed_header.add_theme_color_override("font_color", Color("#e8edf4"))
+    feed_viewport.add_child(feed_header)
+    feed_column = VBoxContainer.new()
+    feed_column.position = Vector2(8, 40)
+    feed_column.size = Vector2(488, 640)
+    feed_column.clip_contents = true
+    feed_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    feed_viewport.add_child(feed_column)
+    feed_count = feed_history_index + 1
+    _render_news_story(feed_history[feed_history_index])
+
+
+    phase = Phase.WAIT
+    wait_left = float(wait_total)
+    feed_count = 0
+    feed_history.clear()
     # Seed a short back-stack so the first downward swipe really goes backward.
     for i in range(3):
         feed_history.append(news.next_story())
@@ -616,6 +700,17 @@ func _animate_news_entry() -> void:
         return
     var card: Control = feed_column.get_child(0)
     card.modulate.a = 0.0
+    card.scale = Vector2(0.985, 0.985)
+    card.pivot_offset = card.size * 0.5
+    var t := create_tween().set_parallel(true)
+    t.tween_property(card, "modulate:a", 1.0, 0.22)
+    t.tween_property(card, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+    if feed_column == null or feed_column.get_child_count() == 0:
+        return
+    var card: Control = feed_column.get_child(0)
+    card.modulate.a = 0.0
     card.position.x = 38.0
     var t := create_tween().set_parallel(true)
     t.tween_property(card, "modulate:a", 1.0, 0.22)
@@ -639,6 +734,77 @@ func _append_previous_news_card() -> void:
     _render_news_story(feed_history[feed_history_index])
 
 func _render_news_story(story: Dictionary) -> void:
+    var card := Panel.new()
+    card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    card.custom_minimum_size = Vector2(488, 620)
+    card.size = Vector2(488, 620)
+    card.clip_contents = true
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#18212c")
+    style.bg_color.a = 0.97
+    style.corner_radius_top_left = 12
+    style.corner_radius_top_right = 12
+    style.corner_radius_bottom_left = 12
+    style.corner_radius_bottom_right = 12
+    style.border_width_bottom = 2
+    style.border_color = Color("#394655")
+    card.add_theme_stylebox_override("panel", style)
+    feed_column.add_child(card)
+
+    var category := Label.new()
+    category.position = Vector2(14, 14)
+    category.size = Vector2(460, 24)
+    category.text = str(story.category).to_upper() + "   •   " + str(story.date)
+    category.add_theme_font_size_override("font_size", 12)
+    category.add_theme_color_override("font_color", Color("#ffad78"))
+    category.clip_text = true
+    card.add_child(category)
+
+    var headline := Label.new()
+    headline.position = Vector2(14, 48)
+    headline.size = Vector2(460, 150)
+    headline.text = str(story.headline)
+    headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    headline.add_theme_font_size_override("font_size", 20)
+    headline.add_theme_color_override("font_color", Color("#f2f4f7"))
+    headline.add_theme_constant_override("line_spacing", 3)
+    card.add_child(headline)
+
+    var separator := ColorRect.new()
+    separator.position = Vector2(14, 210)
+    separator.size = Vector2(460, 2)
+    separator.color = Color("#465260")
+    separator.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    card.add_child(separator)
+
+    var body := Label.new()
+    body.position = Vector2(14, 230)
+    body.size = Vector2(460, 300)
+    body.text = str(story.body)
+    body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    body.add_theme_font_size_override("font_size", 16)
+    body.add_theme_color_override("font_color", Color("#cbd3dc"))
+    body.add_theme_constant_override("line_spacing", 4)
+    card.add_child(body)
+
+    var footer := Label.new()
+    footer.position = Vector2(14, 548)
+    footer.size = Vector2(460, 22)
+    footer.text = str(story.source) + "   •   " + str(story.tag)
+    footer.add_theme_font_size_override("font_size", 12)
+    footer.add_theme_color_override("font_color", Color("#9aa7b5"))
+    footer.clip_text = true
+    card.add_child(footer)
+
+    var counter := Label.new()
+    counter.position = Vector2(14, 584)
+    counter.size = Vector2(460, 20)
+    counter.text = "НОВОСТЬ №%d  •  СВАЙП" % feed_count
+    counter.add_theme_font_size_override("font_size", 11)
+    counter.add_theme_color_override("font_color", Color("#ffad78"))
+    card.add_child(counter)
+
+
     var card := Panel.new()
     card.mouse_filter = Control.MOUSE_FILTER_IGNORE
     card.custom_minimum_size = Vector2(232, 500)
@@ -724,7 +890,8 @@ func _enter_toilet() -> void:
     phase = Phase.TOILET
     poop_taps = 0
     _clear_layer()
-    _set_scene("res://assets/poop.png" if ResourceLoader.exists("res://assets/poop.png") else "res://assets/toilet_pov.svg")
+    _set_scene("res://assets/clean1.webp")
+    _add_dirt_overlay("")
     title_label.text = "POOPMAN  /  СРОЧНО"
     timer_label.text = "0 / %d" % required_taps
     status_label.text = "Нажимай. Не останавливайся."
