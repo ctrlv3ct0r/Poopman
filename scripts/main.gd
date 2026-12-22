@@ -279,13 +279,25 @@ func _clear_layer() -> void:
 func _set_scene(path: String) -> void:
     if scene_tween and scene_tween.is_running():
         scene_tween.kill()
-    background.texture = load(path)
+    var tex := load(path) as Texture2D
+    # Some supplied clean*.png files are actually WebP payloads with a PNG suffix.
+    # Godot's extension-based importer can return null; decode the WebP bytes explicitly.
+    if tex == null and FileAccess.file_exists(path):
+        var bytes := FileAccess.get_file_as_bytes(path)
+        var decoded := Image.new()
+        if bytes.size() > 12 and bytes.slice(0, 4).get_string_from_ascii() == "RIFF":
+            if decoded.load_webp_from_buffer(bytes) == OK:
+                tex = ImageTexture.create_from_image(decoded)
+        elif decoded.load_png_from_buffer(bytes) == OK:
+            tex = ImageTexture.create_from_image(decoded)
+    background.texture = tex
     background.modulate.a = 0.72
     background.scale = Vector2(1.035, 1.035)
     background.pivot_offset = Vector2(270, 480)
     scene_tween = create_tween().set_parallel(true)
     scene_tween.tween_property(background, "modulate:a", 1.0, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
     scene_tween.tween_property(background, "scale", Vector2.ONE, 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
 
 func _panel(parent: Control, rect: Rect2, color := Color(0.055, 0.045, 0.055, 0.91), radius := 18) -> Panel:
     var p := Panel.new()
@@ -559,36 +571,41 @@ func _show_wait() -> void:
     wait_left = float(wait_total)
     feed_count = 0
     feed_history.clear()
-    feed_history_index = -1
-    feed_auto_left = feed_interval
+    # Seed a short back-stack so the first downward swipe really goes backward.
+    for i in range(3):
+        feed_history.append(news.next_story())
+    feed_history_index = feed_history.size() - 1
+    feed_auto_left = 0.0
     _clear_layer()
     _set_scene("res://assets/wait.png" if ResourceLoader.exists("res://assets/wait.png") else "res://assets/sofa_pov.svg")
     title_label.text = "POOPMAN  /  ЛЕНТА"
     timer_label.text = "ЛИСТАЙ • %02d сек" % wait_total
     status_label.text = "Свайп вверх — далее • вниз — назад"
-    # Bounds align the UI to the actual glass display in the 468x832 source photo.
+    # The card is deliberately narrower than the glass; clipping happens inside the tilted phone.
     var phone := Control.new()
-    phone.position = Vector2(145, 190)
-    phone.size = Vector2(290, 575)
+    phone.position = Vector2(151, 188)
+    phone.size = Vector2(276, 578)
     phone.pivot_offset = phone.size * 0.5
     phone.rotation_degrees = -5.5
     phone.clip_contents = true
     phone.mouse_filter = Control.MOUSE_FILTER_IGNORE
     action_layer.add_child(phone)
     var feed_header := Label.new()
-    feed_header.position = Vector2(10, 8)
-    feed_header.size = Vector2(270, 28)
+    feed_header.position = Vector2(12, 8)
+    feed_header.size = Vector2(245, 26)
     feed_header.text = "ЛЕНТА  •  СЕГОДНЯ"
-    feed_header.add_theme_font_size_override("font_size", 15)
+    feed_header.add_theme_font_size_override("font_size", 14)
     feed_header.add_theme_color_override("font_color", Color("#e8edf4"))
     phone.add_child(feed_header)
     feed_column = VBoxContainer.new()
-    feed_column.position = Vector2(8, 42)
-    feed_column.size = Vector2(274, 520)
+    feed_column.position = Vector2(10, 40)
+    feed_column.size = Vector2(250, 520)
+    feed_column.clip_contents = true
     feed_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
     phone.add_child(feed_column)
-    _append_news_card()
-    _animate_news_entry()
+    feed_count = feed_history_index + 1
+    _render_news_story(feed_history[feed_history_index])
+
 
 func _next_news_card(direction: int = 1) -> void:
     if phase != Phase.WAIT or feed_column == null:
@@ -631,10 +648,11 @@ func _append_previous_news_card() -> void:
 func _render_news_story(story: Dictionary) -> void:
     var card := Panel.new()
     card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    card.custom_minimum_size = Vector2(258, 510)
+    card.custom_minimum_size = Vector2(232, 500)
+    card.size = Vector2(232, 500)
     var style := StyleBoxFlat.new()
     style.bg_color = Color("#18212c")
-    style.bg_color.a = 0.96
+    style.bg_color.a = 0.97
     style.corner_radius_top_left = 12
     style.corner_radius_top_right = 12
     style.corner_radius_bottom_left = 12
@@ -644,49 +662,50 @@ func _render_news_story(story: Dictionary) -> void:
     card.add_theme_stylebox_override("panel", style)
     feed_column.add_child(card)
     var category := Label.new()
-    category.position = Vector2(16, 16)
-    category.size = Vector2(254, 26)
+    category.position = Vector2(13, 14)
+    category.size = Vector2(204, 24)
     category.text = str(story.category).to_upper() + "   •   " + str(story.date)
-    category.add_theme_font_size_override("font_size", 11)
+    category.add_theme_font_size_override("font_size", 10)
     category.add_theme_color_override("font_color", Color("#ffad78"))
     card.add_child(category)
     var headline := Label.new()
-    headline.position = Vector2(16, 52)
-    headline.size = Vector2(254, 142)
+    headline.position = Vector2(13, 48)
+    headline.size = Vector2(204, 132)
     headline.text = str(story.headline)
     headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    headline.add_theme_font_size_override("font_size", 17)
+    headline.add_theme_font_size_override("font_size", 16)
     headline.add_theme_color_override("font_color", Color("#f2f4f7"))
-    headline.add_theme_constant_override("line_spacing", 4)
+    headline.add_theme_constant_override("line_spacing", 3)
     card.add_child(headline)
     var separator := ColorRect.new()
-    separator.position = Vector2(16, 204)
-    separator.size = Vector2(254, 2)
+    separator.position = Vector2(13, 190)
+    separator.size = Vector2(204, 2)
     separator.color = Color("#465260")
     card.add_child(separator)
     var body := Label.new()
-    body.position = Vector2(16, 222)
-    body.size = Vector2(254, 218)
+    body.position = Vector2(13, 208)
+    body.size = Vector2(204, 220)
     body.text = str(story.body)
     body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    body.add_theme_font_size_override("font_size", 13)
+    body.add_theme_font_size_override("font_size", 12)
     body.add_theme_color_override("font_color", Color("#cbd3dc"))
-    body.add_theme_constant_override("line_spacing", 4)
+    body.add_theme_constant_override("line_spacing", 3)
     card.add_child(body)
     var footer := Label.new()
-    footer.position = Vector2(16, 454)
-    footer.size = Vector2(254, 24)
+    footer.position = Vector2(13, 438)
+    footer.size = Vector2(204, 22)
     footer.text = str(story.source) + "   •   " + str(story.tag)
-    footer.add_theme_font_size_override("font_size", 10)
+    footer.add_theme_font_size_override("font_size", 9)
     footer.add_theme_color_override("font_color", Color("#9aa7b5"))
     card.add_child(footer)
     var counter := Label.new()
-    counter.position = Vector2(16, 496)
-    counter.size = Vector2(254, 22)
-    counter.text = "НОВОСТЬ №%d  •  СВАЙП ДЛЯ ПРОДОЛЖЕНИЯ" % feed_count
+    counter.position = Vector2(13, 472)
+    counter.size = Vector2(204, 20)
+    counter.text = "НОВОСТЬ №%d  •  СВАЙП" % feed_count
     counter.add_theme_font_size_override("font_size", 9)
     counter.add_theme_color_override("font_color", Color("#ffad78"))
     card.add_child(counter)
+
 
 func _start_alarm() -> void:
     phase = Phase.ALARM
@@ -787,19 +806,42 @@ func _add_dirt_overlay(tool_key: String) -> void:
     dirt_spots.clear()
     clean_spots_total = 0
     dirt_removed_pixels = 0
-    # The dirty photo is the base. A transparent clean-photo layer is painted
-    # into the finger path, so scrubbing visibly restores the pristine toilet.
-    var clean_source := load("res://assets/clean1.png") as Texture2D
-    if clean_source == null:
+    var clean_path := "res://assets/clean1.png"
+    var clean_bytes := FileAccess.get_file_as_bytes(clean_path)
+    clean_source_image = Image.new()
+    var decode_error := clean_source_image.load_webp_from_buffer(clean_bytes)
+    if decode_error != OK:
+        decode_error = clean_source_image.load_png_from_buffer(clean_bytes)
+    if decode_error != OK or clean_source_image.is_empty():
+        push_error("CLEAN: cannot decode pristine clean1 image")
         dirt_total_pixels = 0
         return
-    clean_source_image = clean_source.get_image()
-    if clean_source_image == null or clean_source_image.is_empty():
+    var dirty_path := "res://assets/clean%d.png" % clampi(dirt_state, 2, 8)
+    var dirty_bytes := FileAccess.get_file_as_bytes(dirty_path)
+    var dirty_image := Image.new()
+    var dirty_error := dirty_image.load_webp_from_buffer(dirty_bytes)
+    if dirty_error != OK:
+        dirty_error = dirty_image.load_png_from_buffer(dirty_bytes)
+    if dirty_error != OK or dirty_image.is_empty():
+        push_error("CLEAN: cannot decode dirty image " + dirty_path)
         dirt_total_pixels = 0
         return
-    dirt_image = Image.create(clean_source_image.get_width(), clean_source_image.get_height(), false, Image.FORMAT_RGBA8)
+    if dirty_image.get_width() != clean_source_image.get_width() or dirty_image.get_height() != clean_source_image.get_height():
+        push_error("CLEAN: pristine and dirty images have different dimensions")
+        dirt_total_pixels = 0
+        return
+    # The overlay stores only pixels that differ visibly from the pristine photo.
+    # A finger stroke paints those exact pixels with the clean image.
+    dirt_image = Image.create(dirty_image.get_width(), dirty_image.get_height(), false, Image.FORMAT_RGBA8)
     dirt_image.fill(Color(1, 1, 1, 0))
-    dirt_total_pixels = dirt_image.get_width() * dirt_image.get_height()
+    dirt_total_pixels = 0
+    for y in range(dirty_image.get_height()):
+        for x in range(dirty_image.get_width()):
+            var a := dirty_image.get_pixel(x, y)
+            var b := clean_source_image.get_pixel(x, y)
+            var diff := absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)
+            if diff > 0.12:
+                dirt_total_pixels += 1
     dirt_texture = ImageTexture.create_from_image(dirt_image)
     dirt_canvas = TextureRect.new()
     dirt_canvas.texture = dirt_texture
@@ -810,6 +852,7 @@ func _add_dirt_overlay(tool_key: String) -> void:
     action_layer.add_child(dirt_canvas)
     action_layer.move_child(dirt_canvas, 0)
     clean_cursor = null
+
 
 func _choose_tool(tool: String, tool_key: String) -> void:
     clean_tool = tool
@@ -839,7 +882,7 @@ func _choose_tool(tool: String, tool_key: String) -> void:
     _make_button("СМЕНИТЬ ИНСТРУМЕНТ", Rect2(70, 790, 400, 68), _show_cleaning)
 
 func _erase_dirt(point: Vector2, radius: float) -> int:
-    if dirt_image == null or dirt_canvas == null:
+    if dirt_image == null or dirt_canvas == null or clean_source_image == null:
         return 0
     var w := dirt_image.get_width()
     var h := dirt_image.get_height()
@@ -854,8 +897,8 @@ func _erase_dirt(point: Vector2, radius: float) -> int:
             var dx := float(x - px) / float(rx)
             var dy := float(y - py) / float(ry)
             if dx * dx + dy * dy <= 1.0:
-                var c := dirt_image.get_pixel(x, y)
-                if c.a < 0.98:
+                var existing := dirt_image.get_pixel(x, y)
+                if existing.a < 0.5:
                     var clean_pixel := clean_source_image.get_pixel(x, y)
                     clean_pixel.a = 1.0
                     dirt_image.set_pixel(x, y, clean_pixel)
@@ -864,6 +907,7 @@ func _erase_dirt(point: Vector2, radius: float) -> int:
         dirt_removed_pixels += removed
         dirt_texture.update(dirt_image)
     return removed
+
 
 func _clean_scrub(point: Vector2) -> void:
     if phase != Phase.CLEAN or clean_tool == "":
