@@ -5,6 +5,96 @@ enum Phase { EAT, WAIT, ALARM, TOILET, CLEAN, GAME_OVER }
 const FOOD := ["Молоко", "Огурцы", "Кофе", "Чернослив", "Банан", "Рис", "Овсянка", "Сыр", "Жирное мясо", "Газировка", "Бобовые", "Острый перец", "Кефир", "Пицца", "Яблоко", "Йогурт"]
 const FOOD_POS := [Vector2(82, 226), Vector2(190, 226), Vector2(302, 226), Vector2(426, 226), Vector2(92, 365), Vector2(218, 365), Vector2(350, 365), Vector2(450, 365), Vector2(100, 520), Vector2(270, 520), Vector2(430, 520), Vector2(250, 700)]
 const EAT_BACKGROUNDS := ["eat.png", "eat1.webp", "eat2.png", "eat4.png", "eat5.png", "eat6.png", "eat7.png", "eat8.png", "eat9.png", "eat10.png", "eat11.png"]
+const EAT_ITEM_MAP := {
+    "eat.png": [
+        [Vector2(116, 238), Vector2(72, 170), 0], [Vector2(235, 265), Vector2(128, 120), 8],
+        [Vector2(309, 292), Vector2(94, 112), 7], [Vector2(414, 255), Vector2(104, 170), 1],
+        [Vector2(136, 420), Vector2(112, 122), 6], [Vector2(282, 430), Vector2(112, 132), 10],
+        [Vector2(412, 420), Vector2(132, 132), 13], [Vector2(143, 590), Vector2(112, 150), 5],
+        [Vector2(304, 592), Vector2(112, 150), 11], [Vector2(426, 590), Vector2(98, 150), 9],
+        [Vector2(184, 748), Vector2(170, 118), 6], [Vector2(404, 748), Vector2(150, 118), 14]
+    ],
+    "eat1.webp": [
+        [Vector2(116, 238), Vector2(72, 170), 0], [Vector2(235, 265), Vector2(128, 120), 8],
+        [Vector2(309, 292), Vector2(94, 112), 7], [Vector2(414, 255), Vector2(104, 170), 1],
+        [Vector2(136, 420), Vector2(112, 122), 6], [Vector2(282, 430), Vector2(112, 132), 10],
+        [Vector2(412, 420), Vector2(132, 132), 13], [Vector2(143, 590), Vector2(112, 150), 5],
+        [Vector2(304, 592), Vector2(112, 150), 11], [Vector2(426, 590), Vector2(98, 150), 9],
+        [Vector2(184, 748), Vector2(170, 118), 6], [Vector2(404, 748), Vector2(150, 118), 14]
+    ],
+    "eat2.png": [
+        [Vector2(116, 245), Vector2(92, 180), 2], [Vector2(245, 245), Vector2(140, 115), 4],
+        [Vector2(218, 295), Vector2(108, 110), 14], [Vector2(290, 295), Vector2(80, 105), 14],
+        [Vector2(386, 270), Vector2(110, 170), 3], [Vector2(450, 300), Vector2(110, 100), 7],
+        [Vector2(140, 430), Vector2(120, 130), 5], [Vector2(280, 435), Vector2(130, 120), 8],
+        [Vector2(420, 440), Vector2(130, 120), 14], [Vector2(145, 585), Vector2(120, 145), 1],
+        [Vector2(310, 585), Vector2(160, 150), 8], [Vector2(430, 585), Vector2(100, 145), 6]
+    ],
+    "eat4.png": [
+        [Vector2(120, 245), Vector2(82, 170), 0], [Vector2(205, 270), Vector2(105, 120), 14],
+        [Vector2(285, 245), Vector2(125, 120), 4], [Vector2(355, 270), Vector2(100, 120), 7],
+        [Vector2(430, 265), Vector2(100, 170), 1], [Vector2(140, 440), Vector2(110, 130), 5],
+        [Vector2(280, 450), Vector2(130, 120), 8], [Vector2(420, 450), Vector2(130, 130), 6],
+        [Vector2(140, 590), Vector2(100, 145), 1], [Vector2(280, 590), Vector2(120, 140), 3],
+        [Vector2(420, 590), Vector2(125, 140), 8], [Vector2(300, 745), Vector2(190, 130), 14]
+    ],
+    "eat5.png": [
+        [Vector2(120, 245), Vector2(80, 170), 0], [Vector2(200, 275), Vector2(95, 125), 3],
+        [Vector2(300, 250), Vector2(135, 120), 4], [Vector2(420, 260), Vector2(135, 170), 8],
+        [Vector2(150, 430), Vector2(115, 130), 14], [Vector2(285, 435), Vector2(120, 120), 5],
+        [Vector2(425, 435), Vector2(140, 130), 8], [Vector2(140, 590), Vector2(100, 145), 12],
+        [Vector2(270, 590), Vector2(110, 150), 1], [Vector2(415, 590), Vector2(110, 150), 9],
+        [Vector2(170, 745), Vector2(150, 120), 6], [Vector2(410, 745), Vector2(150, 120), 14]
+    ],
+    "eat6.png": [
+        [Vector2(120, 245), Vector2(85, 175), 0], [Vector2(205, 280), Vector2(100, 125), 3],
+        [Vector2(300, 260), Vector2(130, 135), 4], [Vector2(430, 260), Vector2(105, 170), 1],
+        [Vector2(145, 435), Vector2(125, 125), 5], [Vector2(285, 435), Vector2(120, 130), 7],
+        [Vector2(425, 435), Vector2(140, 130), 8], [Vector2(145, 590), Vector2(140, 130), 6],
+        [Vector2(290, 590), Vector2(145, 125), 8], [Vector2(430, 590), Vector2(120, 130), 6],
+        [Vector2(170, 755), Vector2(180, 120), 6], [Vector2(405, 755), Vector2(170, 120), 1]
+    ],
+    "eat7.png": [
+        [Vector2(120, 245), Vector2(85, 175), 0], [Vector2(225, 280), Vector2(130, 125), 4],
+        [Vector2(350, 250), Vector2(95, 150), 2], [Vector2(425, 300), Vector2(110, 115), 5],
+        [Vector2(150, 435), Vector2(135, 125), 6], [Vector2(290, 435), Vector2(145, 135), 8],
+        [Vector2(425, 435), Vector2(130, 125), 7], [Vector2(145, 590), Vector2(100, 140), 12],
+        [Vector2(280, 590), Vector2(130, 150), 1], [Vector2(430, 590), Vector2(120, 140), 6],
+        [Vector2(170, 745), Vector2(160, 125), 14], [Vector2(410, 745), Vector2(170, 125), 1]
+    ],
+    "eat8.png": [
+        [Vector2(120, 245), Vector2(85, 175), 0], [Vector2(225, 280), Vector2(130, 125), 3],
+        [Vector2(330, 280), Vector2(130, 130), 4], [Vector2(430, 280), Vector2(110, 170), 1],
+        [Vector2(140, 440), Vector2(115, 125), 5], [Vector2(280, 440), Vector2(145, 130), 8],
+        [Vector2(430, 440), Vector2(140, 130), 14], [Vector2(140, 590), Vector2(120, 145), 6],
+        [Vector2(285, 590), Vector2(130, 140), 8], [Vector2(430, 590), Vector2(110, 145), 14],
+        [Vector2(170, 745), Vector2(170, 125), 6], [Vector2(405, 745), Vector2(170, 125), 14]
+    ],
+    "eat9.png": [
+        [Vector2(120, 245), Vector2(85, 175), 2], [Vector2(235, 275), Vector2(130, 135), 14],
+        [Vector2(330, 280), Vector2(120, 130), 7], [Vector2(430, 270), Vector2(120, 170), 3],
+        [Vector2(145, 440), Vector2(120, 130), 5], [Vector2(290, 440), Vector2(135, 130), 8],
+        [Vector2(430, 440), Vector2(140, 130), 6], [Vector2(145, 590), Vector2(110, 140), 1],
+        [Vector2(280, 590), Vector2(150, 150), 13], [Vector2(430, 590), Vector2(105, 145), 9],
+        [Vector2(180, 745), Vector2(180, 125), 6], [Vector2(405, 745), Vector2(175, 125), 14]
+    ],
+    "eat10.png": [
+        [Vector2(120, 245), Vector2(85, 175), 2], [Vector2(235, 275), Vector2(140, 145), 4],
+        [Vector2(365, 275), Vector2(120, 150), 3], [Vector2(445, 275), Vector2(100, 150), 15],
+        [Vector2(145, 440), Vector2(130, 130), 5], [Vector2(285, 440), Vector2(120, 130), 7],
+        [Vector2(430, 440), Vector2(140, 130), 8], [Vector2(145, 590), Vector2(140, 140), 6],
+        [Vector2(285, 590), Vector2(120, 130), 1], [Vector2(430, 590), Vector2(140, 140), 8],
+        [Vector2(175, 745), Vector2(170, 125), 6], [Vector2(405, 745), Vector2(170, 125), 14]
+    ],
+    "eat11.png": [
+        [Vector2(120, 245), Vector2(85, 175), 2], [Vector2(235, 275), Vector2(130, 140), 14],
+        [Vector2(345, 275), Vector2(100, 130), 7], [Vector2(445, 275), Vector2(115, 160), 10],
+        [Vector2(145, 440), Vector2(120, 135), 5], [Vector2(290, 440), Vector2(150, 140), 8],
+        [Vector2(435, 440), Vector2(145, 135), 6], [Vector2(145, 590), Vector2(120, 145), 8],
+        [Vector2(280, 590), Vector2(130, 150), 1], [Vector2(430, 590), Vector2(130, 145), 6],
+        [Vector2(180, 745), Vector2(180, 125), 6], [Vector2(405, 745), Vector2(180, 125), 8]
+    ]
+}
 const EAT_TEMPLATE_FOODS := [[0,8,7,1,13,10,9,15,3,14,12,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5]]
 var phase: Phase = Phase.EAT
 var selected_food: Array[int] = []
@@ -243,65 +333,52 @@ func _show_eat() -> void:
             choices.erase(previous)
         chosen_background = choices[rng.randi_range(0, choices.size() - 1)]
         set_meta("last_eat_background", chosen_background)
-    var template_index := EAT_BACKGROUNDS.find(chosen_background)
-    if template_index < 0:
-        template_index = 0
-    var product_ids: Array = EAT_TEMPLATE_FOODS[template_index]
     _set_scene("res://assets/" + chosen_background)
     title_label.text = "POOPMAN  /  ХОЛОДИЛЬНИК"
     timer_label.text = "ЦИКЛ %02d" % cycle
-    status_label.text = "Выбери до 5 продуктов • каждый выбор влияет на следующий этап"
-    for slot in range(FOOD_POS.size()):
-        var food_id: int = int(product_ids[slot])
+    status_label.text = "Выбери до 5 продуктов • подсветка покажет выбор"
+    var items: Array = EAT_ITEM_MAP.get(chosen_background, EAT_ITEM_MAP["eat.png"])
+    for item in items:
+        var pos: Vector2 = item[0]
+        var hit_size: Vector2 = item[1]
+        var food_id: int = int(item[2])
         fridge_stock.append(food_id)
-        var pos: Vector2 = FOOD_POS[slot]
         var aura := Panel.new()
-        aura.position = pos - Vector2(43, 43)
-        aura.size = Vector2(86, 86)
+        aura.position = pos - hit_size * 0.5 - Vector2(5, 5)
+        aura.size = hit_size + Vector2(10, 10)
         var aura_style := StyleBoxFlat.new()
-        aura_style.bg_color = Color(1.0, 0.68, 0.12, 0.12)
-        aura_style.border_color = Color(1.0, 0.78, 0.28, 0.98)
+        aura_style.bg_color = Color(1.0, 0.68, 0.12, 0.10)
+        aura_style.border_color = Color(1.0, 0.76, 0.25, 0.98)
         aura_style.set_border_width_all(3)
-        aura_style.set_corner_radius_all(43)
-        aura_style.shadow_color = Color(1.0, 0.58, 0.08, 0.85)
-        aura_style.shadow_size = 24
+        aura_style.set_corner_radius_all(14)
+        aura_style.shadow_color = Color(1.0, 0.58, 0.08, 0.9)
+        aura_style.shadow_size = 18
         aura.add_theme_stylebox_override("panel", aura_style)
         aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
         aura.visible = false
         action_layer.add_child(aura)
         food_auras.append(aura)
         var hot := Button.new()
-        hot.position = pos - Vector2(48, 54)
-        hot.size = Vector2(96, 108)
+        hot.position = pos - hit_size * 0.5
+        hot.size = hit_size
         hot.text = ""
         hot.flat = true
         hot.toggle_mode = true
         hot.focus_mode = Control.FOCUS_NONE
+        hot.mouse_filter = Control.MOUSE_FILTER_STOP
         var clear := StyleBoxFlat.new()
         clear.bg_color = Color(1, 0.83, 0.25, 0.0)
         clear.set_border_width_all(0)
         hot.add_theme_stylebox_override("normal", clear)
         hot.add_theme_stylebox_override("hover", clear)
         hot.add_theme_stylebox_override("pressed", clear)
-        hot.toggled.connect(func(on: bool): _toggle_food(food_id, on))
+        hot.toggled.connect(func(on: bool, id: int = food_id, aura_node: Panel = aura): _toggle_food(id, on, aura_node))
         action_layer.add_child(hot)
         food_hotspots.append(hot)
         food_button_ids.append(food_id)
-        var food_tag := Label.new()
-        food_tag.text = FOOD[food_id]
-        food_tag.position = Vector2(pos.x - 48, pos.y + 38)
-        food_tag.size = Vector2(96, 20)
-        food_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        food_tag.add_theme_font_size_override("font_size", 10)
-        food_tag.add_theme_color_override("font_color", Color("#fff4df"))
-        food_tag.add_theme_color_override("font_shadow_color", Color("#171014"))
-        food_tag.add_theme_constant_override("shadow_offset_x", 1)
-        food_tag.add_theme_constant_override("shadow_offset_y", 1)
-        food_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        action_layer.add_child(food_tag)
     _make_button("СЪЕСТЬ ВЫБРАННОЕ", Rect2(62, 820, 416, 62), _eat_food, true)
 
-func _toggle_food(index: int, on: bool) -> void:
+func _toggle_food(index: int, on: bool, selected_aura: Panel = null) -> void:
     if on and selected_food.size() < 5:
         selected_food.append(index)
     elif on:
@@ -311,15 +388,13 @@ func _toggle_food(index: int, on: bool) -> void:
         return
     else:
         selected_food.erase(index)
-    status_label.text = "Нажимай на продукты внутри холодильника • выбрано %d/5" % selected_food.size()
-    for slot in range(food_hotspots.size()):
-        if food_button_ids[slot] == index:
-            food_auras[slot].visible = on
-            if on:
-                var pulse := create_tween().set_parallel(true)
-                pulse.tween_property(food_sprites[slot], "scale", Vector2(1.13, 1.13), 0.12)
-                pulse.tween_property(food_sprites[slot], "scale", Vector2.ONE, 0.22).set_delay(0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-                pulse.tween_property(food_auras[slot], "modulate:a", 1.0, 0.12)
+    if is_instance_valid(selected_aura):
+        selected_aura.visible = on
+        if on:
+            selected_aura.modulate.a = 0.0
+            var pulse := create_tween()
+            pulse.tween_property(selected_aura, "modulate:a", 1.0, 0.16)
+    status_label.text = "Выбрано %d/5 • нажми «СЪЕСТЬ ВЫБРАННОЕ»" % selected_food.size()
 
 func _eat_food() -> void:
     if selected_food.is_empty():
