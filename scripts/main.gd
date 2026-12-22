@@ -805,11 +805,11 @@ func _enter_toilet() -> void:
     poop_taps = 0
     _clear_layer()
     # POOP uses the toilet scene; CLEAN has its own separate stain layer.
-    _set_scene("res://assets/toilet_pov.svg")
+    _set_scene("res://assets/poop.png")
     title_label.text = "POOPMAN  /  СРОЧНО"
     timer_label.text = "0 / %d" % required_taps
     status_label.text = "Нажимай. Не останавливайся."
-    poop_button = _make_button("💩\nЖМИ", Rect2(190, 535, 160, 160), _poop_press, true)
+    poop_button = _make_button("💩\nЖМИ", Rect2(190, 620, 160, 160), _poop_press, true)
     for state_name in ["normal", "hover", "pressed"]:
         var round_style := StyleBoxFlat.new()
         round_style.bg_color = Color("#d65a32") if state_name != "pressed" else Color("#a83d27")
@@ -864,7 +864,7 @@ func _show_cleaning() -> void:
     clean_progress = 0.0
     clean_swipe_active = false
     _clear_layer()
-    _set_scene("res://assets/toilet_pov.svg")
+    _set_scene("res://assets/clean1.webp")
     title_label.text = "ФИНАЛЬНЫЙ ЭТАП  /  CLEAN"
     timer_label.text = "ВЫБЕРИ ИНСТРУМЕНТ"
     status_label.text = "Выбери инструмент. У каждого свой способ очистки."
@@ -927,7 +927,7 @@ func _choose_tool(tool: String, tool_key: String) -> void:
     var dirty_path := "res://assets/clean%d.webp" % clampi(dirt_state, 2, 8)
     if not ResourceLoader.exists(dirty_path):
         dirty_path = "res://assets/clean2.webp"
-    _set_scene("res://assets/toilet_pov.svg")
+    _set_scene("res://assets/clean1.webp")
     _add_dirt_overlay(tool_key)
     clean_cursor = TextureRect.new()
     clean_cursor.texture = ResourceLoader.load("res://assets/clean_cursor_%s.svg" % tool_key) as Texture2D
