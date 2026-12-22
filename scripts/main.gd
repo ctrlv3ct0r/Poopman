@@ -385,22 +385,6 @@ func _show_eat() -> void:
         var rect := Rect2(item[0], item[1])
         var food_id := int(item[2])
         fridge_stock.append(food_id)
-        var aura := Panel.new()
-        # Quest-style selection aura: hidden until this exact product is tapped.
-        aura.position = rect.position - Vector2(7, 7)
-        aura.size = rect.size + Vector2(14, 14)
-        var aura_style := StyleBoxFlat.new()
-        aura_style.bg_color = Color(1.0, 0.58, 0.06, 0.025)
-        aura_style.border_color = Color("#ffd45c")
-        aura_style.set_border_width_all(3)
-        aura_style.set_corner_radius_all(int(minf(rect.size.x, rect.size.y) * 0.48))
-        aura_style.shadow_color = Color(1.0, 0.58, 0.08, 0.95)
-        aura_style.shadow_size = 16
-        aura.add_theme_stylebox_override("panel", aura_style)
-        aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        aura.visible = false
-        action_layer.add_child(aura)
-        food_auras.append(aura)
         var hot := Button.new()
         hot.position = rect.position
         hot.size = rect.size
@@ -543,14 +527,6 @@ func _toggle_food(index: int, on: bool, slot: int = -1) -> void:
         return
     else:
         selected_food.erase(index)
-    if slot >= 0 and slot < food_auras.size():
-        var aura := food_auras[slot]
-        aura.visible = on
-        if on:
-            aura.scale = Vector2(0.94, 0.94)
-            aura.pivot_offset = aura.size * 0.5
-            var pulse := create_tween()
-            pulse.tween_property(aura, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     status_label.text = "Выбрано %d/5 • нажми «СЪЕСТЬ ВЫБРАННОЕ»" % selected_food.size()
 
 func _eat_food() -> void:
@@ -807,7 +783,7 @@ func _show_cleaning() -> void:
     clean_progress = 0.0
     clean_swipe_active = false
     _clear_layer()
-    _set_scene("res://assets/clean1.png")
+    _set_scene("res://assets/clean1.webp")
     title_label.text = "ФИНАЛЬНЫЙ ЭТАП  /  CLEAN"
     timer_label.text = "ВЫБЕРИ ИНСТРУМЕНТ"
     status_label.text = "Выбери инструмент. У каждого свой способ очистки."
@@ -823,44 +799,43 @@ func _add_dirt_overlay(tool_key: String) -> void:
     dirt_spots.clear()
     clean_spots_total = 0
     dirt_removed_pixels = 0
-    var clean_path := "res://assets/clean1.png"
-    var clean_bytes := FileAccess.get_file_as_bytes(clean_path)
-    clean_source_image = Image.new()
-    var decode_error := clean_source_image.load_webp_from_buffer(clean_bytes)
-    if decode_error != OK:
-        decode_error = clean_source_image.load_png_from_buffer(clean_bytes)
-    if decode_error != OK or clean_source_image.is_empty():
-        push_error("CLEAN: cannot decode pristine clean1 image")
+    var clean_texture := ResourceLoader.load("res://assets/clean1.webp") as Texture2D
+    var dirty_path := "res://assets/clean%d.webp" % clampi(dirt_state, 2, 8)
+    var dirty_texture := ResourceLoader.load(dirty_path) as Texture2D
+    if clean_texture == null or dirty_texture == null:
+        push_error("CLEAN: imported WebP texture missing: " + dirty_path)
         dirt_total_pixels = 0
         return
-    var dirty_path := "res://assets/clean%d.png" % clampi(dirt_state, 2, 8)
-    var dirty_bytes := FileAccess.get_file_as_bytes(dirty_path)
-    var dirty_image := Image.new()
-    var dirty_error := dirty_image.load_webp_from_buffer(dirty_bytes)
-    if dirty_error != OK:
-        dirty_error = dirty_image.load_png_from_buffer(dirty_bytes)
-    if dirty_error != OK or dirty_image.is_empty():
-        push_error("CLEAN: cannot decode dirty image " + dirty_path)
+    clean_source_image = clean_texture.get_image()
+    var dirty_image := dirty_texture.get_image()
+    if clean_source_image == null or dirty_image == null or clean_source_image.is_empty() or dirty_image.is_empty():
+        push_error("CLEAN: imported texture has no readable image data")
         dirt_total_pixels = 0
         return
     if dirty_image.get_width() != clean_source_image.get_width() or dirty_image.get_height() != clean_source_image.get_height():
         push_error("CLEAN: pristine and dirty images have different dimensions")
         dirt_total_pixels = 0
         return
-    # Keep the clean photo as the base scene. The overlay contains only pixels
-    # that differ from it, so scrubbing reveals the clean image underneath.
+    # The dirty/clean files are separate photos, not aligned layers. Pixel diff
+    # marked the whole screen. Isolate only warm brown/orange stain pixels.
     dirt_image = Image.create(dirty_image.get_width(), dirty_image.get_height(), false, Image.FORMAT_RGBA8)
     dirt_image.fill(Color(1, 1, 1, 0))
     dirt_total_pixels = 0
     for y in range(dirty_image.get_height()):
+        var ny := float(y) / float(dirty_image.get_height())
         for x in range(dirty_image.get_width()):
-            var dirty_pixel := dirty_image.get_pixel(x, y)
-            var clean_pixel := clean_source_image.get_pixel(x, y)
-            var diff := absf(dirty_pixel.r - clean_pixel.r) + absf(dirty_pixel.g - clean_pixel.g) + absf(dirty_pixel.b - clean_pixel.b)
-            if diff > 0.12:
-                dirty_pixel.a = 1.0
-                dirt_image.set_pixel(x, y, dirty_pixel)
+            var nx := float(x) / float(dirty_image.get_width())
+            if nx < 0.10 or nx > 0.88 or ny < 0.05 or ny > 0.78:
+                continue
+            var px := dirty_image.get_pixel(x, y)
+            if px.r > 0.28 and px.g > 0.12 and px.r > px.g * 1.12 and px.g > px.b * 1.12 and (px.r - px.b) > 0.12:
+                px.a = 1.0
+                dirt_image.set_pixel(x, y, px)
                 dirt_total_pixels += 1
+    if dirt_total_pixels < 100:
+        push_error("CLEAN: no stain pixels detected in " + dirty_path)
+        dirt_total_pixels = 0
+        return
     dirt_texture = ImageTexture.create_from_image(dirt_image)
     dirt_canvas = TextureRect.new()
     dirt_canvas.texture = dirt_texture
@@ -879,10 +854,10 @@ func _choose_tool(tool: String, tool_key: String) -> void:
     clean_progress = 0.0
     clean_swipe_active = false
     _clear_layer()
-    var dirty_path := "res://assets/clean%d.png" % clampi(dirt_state, 2, 8)
+    var dirty_path := "res://assets/clean%d.webp" % clampi(dirt_state, 2, 8)
     if not ResourceLoader.exists(dirty_path):
-        dirty_path = "res://assets/clean2.png"
-    _set_scene("res://assets/clean1.png")
+        dirty_path = "res://assets/clean2.webp"
+    _set_scene("res://assets/clean1.webp")
     _add_dirt_overlay(tool_key)
     title_label.text = "CLEAN  /  " + tool.to_upper()
     timer_label.text = "ЧИСТОТА  0%"
