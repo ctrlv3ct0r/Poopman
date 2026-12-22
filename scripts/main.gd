@@ -136,6 +136,8 @@ var food_sprites: Array[TextureRect] = []
 var food_auras: Array[Panel] = []
 var rng := RandomNumberGenerator.new()
 var feed_count := 0
+var feed_history: Array[Dictionary] = []
+var feed_history_index := -1
 var feed_auto_left := 0.0
 var feed_interval := 2.8
 var poop_button: Button
@@ -192,8 +194,8 @@ func _input(event: InputEvent) -> void:
         elif swipe_tracking:
             var swipe_delta: Vector2 = event.position - swipe_start
             swipe_tracking = false
-            if swipe_delta.y < -48.0 and absf(swipe_delta.y) > absf(swipe_delta.x) * 1.15:
-                _next_news_card()
+            if absf(swipe_delta.y) > 48.0 and absf(swipe_delta.y) > absf(swipe_delta.x) * 1.15:
+                _next_news_card(1 if swipe_delta.y < 0.0 else -1)
     elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
         if event.pressed:
             swipe_start = event.position
@@ -207,10 +209,6 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
     if phase == Phase.WAIT:
         wait_left -= delta
-        feed_auto_left -= delta
-        if feed_auto_left <= 0.0 and wait_left > 0.0:
-            _next_news_card()
-            feed_auto_left = feed_interval
         timer_label.text = "ЛЕНТА • %02d:%02d" % [int(maxf(wait_left, 0.0)) / 60, int(maxf(wait_left, 0.0)) % 60]
         if wait_left <= 0.0:
             _start_alarm()
@@ -361,17 +359,30 @@ func _show_eat() -> void:
         aura.position = rect.position
         aura.size = rect.size
         var aura_style := StyleBoxFlat.new()
-        aura_style.bg_color = Color(1.0, 0.68, 0.12, 0.035)
-        aura_style.border_color = Color(1.0, 0.78, 0.28, 0.98)
-        aura_style.set_border_width_all(2)
-        aura_style.set_corner_radius_all(58)
-        aura_style.shadow_color = Color(1.0, 0.58, 0.08, 0.9)
-        aura_style.shadow_size = 12
+        aura_style.bg_color = Color(1.0, 0.68, 0.12, 0.015)
+        aura_style.border_color = Color(1.0, 0.78, 0.28, 0.88)
+        aura_style.set_border_width_all(3)
+        aura_style.set_corner_radius_all(22)
+        aura_style.shadow_color = Color(1.0, 0.58, 0.08, 0.72)
+        aura_style.shadow_size = 9
         aura.add_theme_stylebox_override("panel", aura_style)
         aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        aura.visible = false
+        aura.visible = true
         action_layer.add_child(aura)
         food_auras.append(aura)
+        var item_label := Label.new()
+        item_label.position = rect.position + Vector2(2, rect.size.y - 27)
+        item_label.size = Vector2(maxf(rect.size.x - 4, 50), 24)
+        item_label.text = FOOD[food_id].to_upper()
+        item_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        item_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        item_label.add_theme_font_size_override("font_size", 11)
+        item_label.add_theme_color_override("font_color", Color("#fff4d8"))
+        item_label.add_theme_color_override("font_shadow_color", Color("#170d08"))
+        item_label.add_theme_constant_override("shadow_offset_x", 1)
+        item_label.add_theme_constant_override("shadow_offset_y", 2)
+        item_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        action_layer.add_child(item_label)
         var hot := Button.new()
         hot.position = rect.position
         hot.size = rect.size
@@ -515,7 +526,12 @@ func _toggle_food(index: int, on: bool, slot: int = -1) -> void:
     else:
         selected_food.erase(index)
     if slot >= 0 and slot < food_auras.size():
-        food_auras[slot].visible = on
+        food_auras[slot].visible = true
+        var aura_style := food_auras[slot].get_theme_stylebox("panel") as StyleBoxFlat
+        if aura_style:
+            aura_style.border_color = Color("#ffe36b") if on else Color(1.0, 0.78, 0.28, 0.88)
+            aura_style.bg_color = Color(1.0, 0.62, 0.08, 0.18) if on else Color(1.0, 0.68, 0.12, 0.015)
+            aura_style.set_border_width_all(5 if on else 3)
         if on:
             food_auras[slot].scale = Vector2(0.96, 0.96)
             food_auras[slot].pivot_offset = food_auras[slot].size * 0.5
@@ -557,6 +573,8 @@ func _show_wait() -> void:
     phase = Phase.WAIT
     wait_left = float(wait_total)
     feed_count = 0
+    feed_history.clear()
+    feed_history_index = -1
     feed_auto_left = feed_interval
     _clear_layer()
     _set_scene("res://assets/wait.png" if ResourceLoader.exists("res://assets/wait.png") else "res://assets/sofa_pov.svg")
@@ -565,8 +583,10 @@ func _show_wait() -> void:
     status_label.text = "Свайп вверх — следующая новость"
     # Bounds align the UI to the actual glass display in the 468x832 source photo.
     var phone := Control.new()
-    phone.position = Vector2(150, 190)
+    phone.position = Vector2(145, 190)
     phone.size = Vector2(290, 575)
+    phone.pivot_offset = phone.size * 0.5
+    phone.rotation_degrees = -5.5
     phone.clip_contents = true
     phone.mouse_filter = Control.MOUSE_FILTER_IGNORE
     action_layer.add_child(phone)
@@ -585,13 +605,15 @@ func _show_wait() -> void:
     _append_news_card()
     _animate_news_entry()
 
-func _next_news_card() -> void:
+func _next_news_card(direction: int = 1) -> void:
     if phase != Phase.WAIT or feed_column == null:
         return
-    feed_auto_left = feed_interval
     for child in feed_column.get_children():
         child.queue_free()
-    _append_news_card()
+    if direction > 0:
+        _append_news_card()
+    else:
+        _append_previous_news_card()
     _animate_news_entry()
 
 func _animate_news_entry() -> void:
@@ -608,7 +630,20 @@ func _append_news_card() -> void:
     if feed_column == null:
         return
     var story: Dictionary = news.next_story()
-    feed_count += 1
+    feed_history.append(story)
+    feed_history_index = feed_history.size() - 1
+    feed_count = feed_history_index + 1
+    _render_news_story(story)
+
+func _append_previous_news_card() -> void:
+    if feed_history.is_empty():
+        return
+    if feed_history_index > 0:
+        feed_history_index -= 1
+    feed_count = feed_history_index + 1
+    _render_news_story(feed_history[feed_history_index])
+
+func _render_news_story(story: Dictionary) -> void:
     var card := Panel.new()
     card.mouse_filter = Control.MOUSE_FILTER_IGNORE
     card.custom_minimum_size = Vector2(258, 510)
@@ -696,7 +731,7 @@ func _enter_toilet() -> void:
     title_label.text = "POOPMAN  /  СРОЧНО"
     timer_label.text = "0 / %d" % required_taps
     status_label.text = "Нажимай. Не останавливайся."
-    poop_button = _make_button("💩\nЖМИ", Rect2(180, 390, 180, 180), _poop_press, true)
+    poop_button = _make_button("💩\nЖМИ", Rect2(175, 705, 190, 190), _poop_press, true)
     for state_name in ["normal", "hover", "pressed"]:
         var round_style := StyleBoxFlat.new()
         round_style.bg_color = Color("#d65a32") if state_name != "pressed" else Color("#a83d27")
@@ -769,7 +804,11 @@ func _add_dirt_overlay(tool_key: String) -> void:
     var dirt_path := "res://assets/clean%d.png" % clampi(dirt_state, 2, 8)
     if not ResourceLoader.exists(dirt_path):
         dirt_path = "res://assets/clean2.png"
-    dirt_image = Image.load_from_file(dirt_path)
+    var dirt_texture_source := load(dirt_path) as Texture2D
+    if dirt_texture_source == null:
+        dirt_total_pixels = 0
+        return
+    dirt_image = dirt_texture_source.get_image()
     if dirt_image == null or dirt_image.is_empty():
         dirt_total_pixels = 0
         return
@@ -782,6 +821,7 @@ func _add_dirt_overlay(tool_key: String) -> void:
     dirt_canvas.stretch_mode = TextureRect.STRETCH_SCALE
     dirt_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
     action_layer.add_child(dirt_canvas)
+    action_layer.move_child(dirt_canvas, 0)
     clean_cursor = null
 
 func _choose_tool(tool: String, tool_key: String) -> void:
@@ -813,8 +853,9 @@ func _erase_dirt(point: Vector2, radius: float) -> int:
         return 0
     var w := dirt_image.get_width()
     var h := dirt_image.get_height()
-    var px := int(point.x / maxf(size.x, 1.0) * w)
-    var py := int(point.y / maxf(size.y, 1.0) * h)
+    var local_point := get_global_transform_with_canvas().affine_inverse() * point
+    var px := int(local_point.x / maxf(size.x, 1.0) * w)
+    var py := int(local_point.y / maxf(size.y, 1.0) * h)
     var rx := maxi(2, int(radius / maxf(size.x, 1.0) * w))
     var ry := maxi(2, int(radius / maxf(size.y, 1.0) * h))
     var removed := 0
