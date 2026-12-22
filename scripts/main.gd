@@ -2,7 +2,7 @@ extends Control
 
 const NewsGeneratorScript = preload("res://scripts/news_generator.gd")
 const NewsIllustrationScript = preload("res://scripts/scene_art.gd")
-enum Phase { EAT, WAIT, ALARM, TOILET, CLEAN, GAME_OVER }
+enum Phase { EAT, WAIT, ALARM, TOILET, CLEAN, GAME_OVER, COMPLETE }
 const FOOD := ["Молоко", "Огурцы", "Кофе", "Чернослив", "Банан", "Рис", "Овсянка", "Сыр", "Жирное мясо", "Газировка", "Бобовые", "Острый перец", "Кефир", "Пицца", "Яблоко", "Йогурт"]
 # Per-background hit regions: x, y, width, height, food ID (540x960 logical canvas).
 const EAT_HOTSPOTS := [
@@ -1007,6 +1007,10 @@ func _clean_scrub(point: Vector2) -> void:
             _cycle_complete()
 
 func _cycle_complete() -> void:
+    phase = Phase.COMPLETE
+    clean_tool = ""
+    clean_tool_key = ""
+    clean_swipe_active = false
     cycle += 1
     _clear_layer()
     _set_scene("res://assets/fridge_pov.svg")
