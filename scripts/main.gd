@@ -356,33 +356,21 @@ func _show_eat() -> void:
         var food_id := int(item[2])
         fridge_stock.append(food_id)
         var aura := Panel.new()
-        aura.position = rect.position
-        aura.size = rect.size
+        # Quest-style selection aura: hidden until this exact product is tapped.
+        aura.position = rect.position - Vector2(7, 7)
+        aura.size = rect.size + Vector2(14, 14)
         var aura_style := StyleBoxFlat.new()
-        aura_style.bg_color = Color(1.0, 0.68, 0.12, 0.015)
-        aura_style.border_color = Color(1.0, 0.78, 0.28, 0.88)
-        aura_style.set_border_width_all(3)
-        aura_style.set_corner_radius_all(22)
-        aura_style.shadow_color = Color(1.0, 0.58, 0.08, 0.72)
-        aura_style.shadow_size = 9
+        aura_style.bg_color = Color(1.0, 0.68, 0.12, 0.0)
+        aura_style.border_color = Color("#ffd45c")
+        aura_style.set_border_width_all(4)
+        aura_style.set_corner_radius_all(28)
+        aura_style.shadow_color = Color(1.0, 0.58, 0.08, 0.95)
+        aura_style.shadow_size = 18
         aura.add_theme_stylebox_override("panel", aura_style)
         aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        aura.visible = true
+        aura.visible = false
         action_layer.add_child(aura)
         food_auras.append(aura)
-        var item_label := Label.new()
-        item_label.position = rect.position + Vector2(2, rect.size.y - 27)
-        item_label.size = Vector2(maxf(rect.size.x - 4, 50), 24)
-        item_label.text = FOOD[food_id].to_upper()
-        item_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        item_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-        item_label.add_theme_font_size_override("font_size", 11)
-        item_label.add_theme_color_override("font_color", Color("#fff4d8"))
-        item_label.add_theme_color_override("font_shadow_color", Color("#170d08"))
-        item_label.add_theme_constant_override("shadow_offset_x", 1)
-        item_label.add_theme_constant_override("shadow_offset_y", 2)
-        item_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        action_layer.add_child(item_label)
         var hot := Button.new()
         hot.position = rect.position
         hot.size = rect.size
@@ -526,17 +514,13 @@ func _toggle_food(index: int, on: bool, slot: int = -1) -> void:
     else:
         selected_food.erase(index)
     if slot >= 0 and slot < food_auras.size():
-        food_auras[slot].visible = true
-        var aura_style := food_auras[slot].get_theme_stylebox("panel") as StyleBoxFlat
-        if aura_style:
-            aura_style.border_color = Color("#ffe36b") if on else Color(1.0, 0.78, 0.28, 0.88)
-            aura_style.bg_color = Color(1.0, 0.62, 0.08, 0.18) if on else Color(1.0, 0.68, 0.12, 0.015)
-            aura_style.set_border_width_all(5 if on else 3)
+        var aura := food_auras[slot]
+        aura.visible = on
         if on:
-            food_auras[slot].scale = Vector2(0.96, 0.96)
-            food_auras[slot].pivot_offset = food_auras[slot].size * 0.5
+            aura.scale = Vector2(0.94, 0.94)
+            aura.pivot_offset = aura.size * 0.5
             var pulse := create_tween()
-            pulse.tween_property(food_auras[slot], "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+            pulse.tween_property(aura, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     status_label.text = "Выбрано %d/5 • нажми «СЪЕСТЬ ВЫБРАННОЕ»" % selected_food.size()
 
 func _eat_food() -> void:
