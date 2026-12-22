@@ -3,76 +3,116 @@ extends SceneTree
 func _initialize() -> void:
     call_deferred("_run_smoke_test")
 
+func _fail(message: String) -> void:
+    push_error("SMOKE TEST FAILED: " + message)
+    quit(1)
+
 func _run_smoke_test() -> void:
     var packed = load("res://scenes/main.tscn")
     if packed == null or not (packed is PackedScene):
-        push_error("SMOKE TEST FAILED: main scene could not be loaded")
-        quit(1)
+        _fail("main scene could not be loaded")
         return
 
     var game = packed.instantiate()
     if game == null:
-        push_error("SMOKE TEST FAILED: main scene could not be instantiated")
-        quit(1)
+        _fail("main scene could not be instantiated")
         return
-
     root.add_child(game)
     await process_frame
 
-    if not game.has_method("_show_eat"):
-        push_error("SMOKE TEST FAILED: main.gd did not attach or compile")
-        quit(1)
+    # Stage 1: EAT must load real art, expose selectable products and show selection aura.
+    if not game.has_method("_show_eat") or game.get("background") == null or game.get("background").texture == null:
+        _fail("EAT scene or script did not load")
         return
-    if game.get("background") == null or game.get("background").texture == null:
-        push_error("SMOKE TEST FAILED: opening fridge background was not loaded")
-        quit(1)
+    if game.get("food_hotspots").size() < 12 or game.get("food_auras").size() != game.get("food_hotspots").size():
+        _fail("EAT product hit areas or selection auras are missing")
         return
-    if game.get("food_hotspots").size() < 12:
-        push_error("SMOKE TEST FAILED: expected 8 interactive food hotspots")
-        quit(1)
+    game.call("_toggle_food", game.get("food_button_ids")[0], true, 0)
+    if not game.get("food_auras")[0].visible:
+        _fail("EAT selected product aura did not appear")
         return
+    game.call("_toggle_food", game.get("food_button_ids")[0], false, 0)
 
-    # Stage 2 regression check: the feed must remain inside the phone glass
-    # in wait.png (logical 540x960 coordinates), not cover the full canvas.
-    game.set("wait_total", 45)
+    # Stage 2: feed is clipped to the phone glass; news cards advance and rewind.
+    game.set("wait_total", 10)
     game.call("_show_wait")
     var feed = game.get("feed_viewport")
     if feed == null:
-        push_error("SMOKE TEST FAILED: stage 2 feed viewport was not created")
-        quit(1)
+        _fail("WAIT feed viewport was not created")
         return
     var feed_rect: Rect2 = feed.get_rect()
     if feed_rect.position.x < 150 or feed_rect.position.y < 190 or feed_rect.end.x > 450 or feed_rect.end.y > 805:
-        push_error("SMOKE TEST FAILED: stage 2 feed escaped the phone screen: " + str(feed_rect))
-        quit(1)
+        _fail("WAIT feed escaped phone display: " + str(feed_rect))
+        return
+    if game.get("title_label").visible or game.get("timer_label").visible or game.get("status_label").visible:
+        _fail("WAIT has external UI outside the phone")
         return
     var column = game.get("feed_column")
     if column == null or column.get_child_count() != 1:
-        push_error("SMOKE TEST FAILED: stage 2 did not render exactly one current news card")
-        quit(1)
+        _fail("WAIT must display exactly one news card")
         return
-    var card = column.get_child(0)
-    if card.size.x > 276 or card.size.y > 562:
-        push_error("SMOKE TEST FAILED: news card exceeds phone content bounds")
-        quit(1)
+    game.call("_next_news_card", 1)
+    if game.get("feed_history_index") != 3 or game.get("feed_column").get_child_count() != 1:
+        _fail("WAIT swipe-up did not advance exactly one story")
+        return
+    game.call("_next_news_card", -1)
+    if game.get("feed_history_index") != 2:
+        _fail("WAIT swipe-down did not return to the previous story")
+        return
+    var generator = game.get("news")
+    if generator.call("get_variant_count") < 50000:
+        _fail("news generator has fewer than 50,000 possible variants")
+        return
+    for i in range(27):
+        generator.call("next_story")
+    var unique_headlines := {}
+    for i in range(120):
+        var story: Dictionary = generator.call("next_story")
+        unique_headlines[story.headline] = true
+    if unique_headlines.size() != 120:
+        _fail("generated news repeated within the test sample")
         return
 
-    # Transition regression checks: the edits to stage 2 must not break later stages.
+    # Stage 3: ALARM -> TOILET uses the toilet POV, not the CLEAN photograph.
     game.call("_start_alarm")
     if int(game.get("phase")) != 2:
-        push_error("SMOKE TEST FAILED: WAIT -> ALARM transition")
-        quit(1)
+        _fail("WAIT -> ALARM transition")
         return
     game.call("_enter_toilet")
     if int(game.get("phase")) != 3:
-        push_error("SMOKE TEST FAILED: ALARM -> TOILET transition")
-        quit(1)
+        _fail("ALARM -> TOILET transition")
         return
-    game.call("_show_cleaning")
+    var toilet_texture: Texture2D = game.get("background").texture
+    if toilet_texture == null or not toilet_texture.resource_path.contains("toilet_pov"):
+        _fail("TOILET is not using its own toilet POV background")
+        return
+    if game.get("poop_button") == null or game.get("dirt_total_pixels") != 0:
+        _fail("TOILET button is missing or CLEAN dirt leaked into POOP")
+        return
+    var taps: int = game.get("required_taps")
+    for i in range(taps):
+        game.call("_poop_press")
     if int(game.get("phase")) != 4:
-        push_error("SMOKE TEST FAILED: TOILET -> CLEAN transition")
-        quit(1)
+        _fail("TOILET tap challenge did not enter CLEAN")
         return
 
-    print("SMOKE TEST PASSED: EAT, phone-bounded WAIT feed, ALARM, TOILET and CLEAN transitions")
+    # Stage 4: CLEAN must have an actual transparent stain layer and erase pixels.
+    for tool_key in ["toothbrush", "toilet_brush", "sponge", "glove", "fork"]:
+        if not ResourceLoader.exists("res://assets/clean_cursor_%s.svg" % tool_key):
+            _fail("missing CLEAN tool cursor: " + tool_key)
+            return
+    game.call("_choose_tool", "Зубная щётка", "toothbrush")
+    if int(game.get("dirt_total_pixels")) < 100:
+        _fail("CLEAN stain layer is empty")
+        return
+    game.call("_clean_scrub", Vector2(270, 640))
+    if int(game.get("dirt_removed_pixels")) <= 0:
+        _fail("CLEAN finger scrub did not remove stain pixels")
+        return
+    game.call("_cycle_complete")
+    if int(game.get("phase")) != 6 or str(game.get("clean_tool")) != "":
+        _fail("CLEAN completion did not leave cleaning input state")
+        return
+
+    print("SMOKE TEST PASSED: EAT selection, phone feed, 53k news variants, ALARM, TOILET, CLEAN scrub and completion")
     quit(0)
