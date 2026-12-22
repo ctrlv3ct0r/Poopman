@@ -3,7 +3,20 @@ extends Control
 const NewsGeneratorScript = preload("res://scripts/news_generator.gd")
 enum Phase { EAT, WAIT, ALARM, TOILET, CLEAN, GAME_OVER }
 const FOOD := ["Молоко", "Огурцы", "Кофе", "Чернослив", "Банан", "Рис", "Овсянка", "Сыр", "Жирное мясо", "Газировка", "Бобовые", "Острый перец", "Кефир", "Пицца", "Яблоко", "Йогурт"]
-const FOOD_POS := [Vector2(82, 226), Vector2(190, 226), Vector2(302, 226), Vector2(426, 226), Vector2(92, 365), Vector2(218, 365), Vector2(350, 365), Vector2(450, 365), Vector2(100, 520), Vector2(270, 520), Vector2(430, 520), Vector2(250, 700)]
+# Per-background hit regions: x, y, width, height, food ID (540x960 logical canvas).
+const EAT_HOTSPOTS := [
+    [[82,150,70,170,0],[190,180,110,130,8],[300,190,90,120,7],[420,170,95,150,1],[105,340,155,120,13],[330,345,155,120,10],[115,490,130,145,9],[270,500,105,145,11],[415,500,105,145,12],[115,700,140,100,6],[370,700,145,100,14],[260,850,150,75,5]],
+    [[80,170,90,180,0],[170,220,130,100,4],[290,240,75,90,14],[360,220,110,120,7],[95,360,140,105,5],[250,350,140,110,8],[395,350,115,110,10],[100,500,100,130,1],[270,500,145,130,8],[420,500,100,130,6],[130,650,160,110,9],[360,650,155,110,11]],
+    [[85,170,95,180,0],[210,190,120,120,4],[350,190,100,130,14],[455,190,80,130,7],[100,350,135,100,5],[245,350,125,100,8],[390,350,130,100,10],[105,500,100,125,1],[265,500,145,125,8],[430,500,90,125,6],[120,680,140,110,9],[390,680,130,110,11]],
+    [[80,160,100,170,0],[205,190,110,120,4],[330,180,110,120,14],[440,170,90,150,1],[90,360,130,110,5],[245,360,130,110,8],[390,360,125,110,10],[105,520,100,120,1],[250,520,130,120,13],[410,520,100,120,8],[130,700,130,100,6],[380,700,140,100,14]],
+    [[80,170,100,180,0],[180,210,110,100,3],[300,200,110,120,4],[430,200,90,120,7],[100,380,120,110,14],[245,380,125,110,8],[390,380,130,110,10],[105,540,105,125,12],[250,540,115,125,1],[400,540,110,125,9],[130,720,150,100,6],[390,720,140,100,14]],
+    [[80,170,100,180,0],[180,220,105,110,3],[300,220,110,100,4],[430,190,100,140,1],[100,370,140,110,5],[250,370,110,110,7],[390,370,130,110,8],[100,540,120,110,6],[250,540,140,110,10],[410,540,100,110,9],[110,720,150,100,6],[390,720,130,100,11]],
+    [[80,170,105,180,0],[190,220,110,100,3],[310,220,105,100,4],[430,190,95,140,9],[100,370,140,110,5],[250,370,150,110,8],[410,370,105,110,7],[100,530,120,110,12],[250,530,140,110,1],[410,530,100,110,6],[110,710,150,100,6],[390,710,140,100,11]],
+    [[80,170,105,180,0],[190,220,110,100,3],[310,220,105,100,4],[430,190,95,140,7],[100,370,140,110,5],[250,370,150,110,8],[410,370,105,110,14],[100,530,120,110,1],[250,530,140,110,6],[410,530,100,110,10],[110,710,150,100,6],[390,710,140,100,14]],
+    [[80,170,105,180,2],[190,220,110,100,14],[310,220,105,100,7],[430,190,95,140,11],[100,370,140,110,5],[250,370,150,110,8],[410,370,105,110,6],[100,530,120,110,1],[250,530,140,110,13],[410,530,100,110,9],[110,710,150,100,6],[390,710,140,100,10]],
+    [[80,170,105,180,2],[190,220,110,100,14],[310,220,105,100,7],[430,190,95,140,11],[100,370,140,110,5],[250,370,150,110,8],[410,370,105,110,6],[100,530,120,110,1],[250,530,140,110,13],[410,530,100,110,9],[110,710,150,100,6],[390,710,140,100,10]],
+    [[80,170,105,180,0],[190,220,110,100,4],[310,220,105,100,14],[430,190,95,140,1],[100,370,140,110,5],[250,370,150,110,8],[410,370,105,110,6],[100,530,120,110,1],[250,530,140,110,13],[410,530,100,110,9],[110,710,150,100,6],[390,710,140,100,10]]
+]
 const EAT_BACKGROUNDS := ["eat.png", "eat1.webp", "eat2.png", "eat4.png", "eat5.png", "eat6.png", "eat7.png", "eat8.png", "eat9.png", "eat10.png", "eat11.png"]
 const EAT_ITEM_MAP := {
     "eat.png": [
@@ -95,7 +108,7 @@ const EAT_ITEM_MAP := {
         [Vector2(180, 745), Vector2(180, 125), 6], [Vector2(405, 745), Vector2(180, 125), 8]
     ]
 }
-const EAT_TEMPLATE_FOODS := [[0,8,7,1,13,10,9,15,3,14,12,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5]]
+
 var phase: Phase = Phase.EAT
 var selected_food: Array[int] = []
 var fridge_stock: Array[int] = []
@@ -333,34 +346,37 @@ func _show_eat() -> void:
             choices.erase(previous)
         chosen_background = choices[rng.randi_range(0, choices.size() - 1)]
         set_meta("last_eat_background", chosen_background)
+    var template_index := EAT_BACKGROUNDS.find(chosen_background)
+    if template_index < 0:
+        template_index = 0
     _set_scene("res://assets/" + chosen_background)
     title_label.text = "POOPMAN  /  ХОЛОДИЛЬНИК"
     timer_label.text = "ЦИКЛ %02d" % cycle
-    status_label.text = "Выбери до 5 продуктов • подсветка покажет выбор"
-    var items: Array = EAT_ITEM_MAP.get(chosen_background, EAT_ITEM_MAP["eat.png"])
-    for item in items:
-        var pos: Vector2 = item[0]
-        var hit_size: Vector2 = item[1]
-        var food_id: int = int(item[2])
+    status_label.text = "Коснись продуктов • выбери до 5"
+    var regions: Array = EAT_HOTSPOTS[template_index]
+    for slot in range(regions.size()):
+        var region: Array = regions[slot]
+        var rect := Rect2(Vector2(float(region[0]), float(region[1])), Vector2(float(region[2]), float(region[3])))
+        var food_id := int(region[4])
         fridge_stock.append(food_id)
         var aura := Panel.new()
-        aura.position = pos - hit_size * 0.5 - Vector2(5, 5)
-        aura.size = hit_size + Vector2(10, 10)
+        aura.position = rect.position
+        aura.size = rect.size
         var aura_style := StyleBoxFlat.new()
         aura_style.bg_color = Color(1.0, 0.68, 0.12, 0.10)
-        aura_style.border_color = Color(1.0, 0.76, 0.25, 0.98)
+        aura_style.border_color = Color(1.0, 0.78, 0.28, 0.98)
         aura_style.set_border_width_all(3)
-        aura_style.set_corner_radius_all(14)
+        aura_style.set_corner_radius_all(18)
         aura_style.shadow_color = Color(1.0, 0.58, 0.08, 0.9)
-        aura_style.shadow_size = 18
+        aura_style.shadow_size = 22
         aura.add_theme_stylebox_override("panel", aura_style)
         aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
         aura.visible = false
         action_layer.add_child(aura)
         food_auras.append(aura)
         var hot := Button.new()
-        hot.position = pos - hit_size * 0.5
-        hot.size = hit_size
+        hot.position = rect.position
+        hot.size = rect.size
         hot.text = ""
         hot.flat = true
         hot.toggle_mode = true
@@ -372,28 +388,29 @@ func _show_eat() -> void:
         hot.add_theme_stylebox_override("normal", clear)
         hot.add_theme_stylebox_override("hover", clear)
         hot.add_theme_stylebox_override("pressed", clear)
-        hot.toggled.connect(func(on: bool): _toggle_food(food_id, on, aura))
+        hot.toggled.connect(func(on: bool, id: int = food_id, index: int = slot): _toggle_food(id, on, index))
         action_layer.add_child(hot)
         food_hotspots.append(hot)
         food_button_ids.append(food_id)
     _make_button("СЪЕСТЬ ВЫБРАННОЕ", Rect2(62, 820, 416, 62), _eat_food, true)
 
-func _toggle_food(index: int, on: bool, selected_aura: Panel = null) -> void:
+func _toggle_food(index: int, on: bool, slot: int = -1) -> void:
     if on and selected_food.size() < 5:
-        selected_food.append(index)
+        if not selected_food.has(index):
+            selected_food.append(index)
     elif on:
-        for slot in range(food_hotspots.size()):
-            if food_button_ids[slot] == index:
-                food_hotspots[slot].button_pressed = false
+        if slot >= 0 and slot < food_hotspots.size():
+            food_hotspots[slot].button_pressed = false
         return
     else:
         selected_food.erase(index)
-    if is_instance_valid(selected_aura):
-        selected_aura.visible = on
+    if slot >= 0 and slot < food_auras.size():
+        food_auras[slot].visible = on
         if on:
-            selected_aura.modulate.a = 0.0
+            food_auras[slot].scale = Vector2(0.96, 0.96)
+            food_auras[slot].pivot_offset = food_auras[slot].size * 0.5
             var pulse := create_tween()
-            pulse.tween_property(selected_aura, "modulate:a", 1.0, 0.16)
+            pulse.tween_property(food_auras[slot], "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     status_label.text = "Выбрано %d/5 • нажми «СЪЕСТЬ ВЫБРАННОЕ»" % selected_food.size()
 
 func _eat_food() -> void:
