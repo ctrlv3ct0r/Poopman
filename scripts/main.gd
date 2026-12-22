@@ -372,7 +372,7 @@ func _show_eat() -> void:
         hot.add_theme_stylebox_override("normal", clear)
         hot.add_theme_stylebox_override("hover", clear)
         hot.add_theme_stylebox_override("pressed", clear)
-        hot.toggled.connect(func(on: bool, id: int = food_id, aura_node: Panel = aura): _toggle_food(id, on, aura_node))
+        hot.toggled.connect(func(on: bool): _toggle_food(food_id, on, aura))
         action_layer.add_child(hot)
         food_hotspots.append(hot)
         food_button_ids.append(food_id)
