@@ -29,7 +29,7 @@ var background: TextureRect
 var food_hotspots: Array[Button] = []
 var food_button_ids: Array[int] = []
 var food_sprites: Array[TextureRect] = []
-var food_auras: Array[TextureRect] = []
+var food_auras: Array[Panel] = []
 const FOOD_SPRITES := ["milk", "pickles", "coffee", "prunes", "banana", "rice", "oatmeal", "cheese"]
 var rng := RandomNumberGenerator.new()
 var feed_count := 0
