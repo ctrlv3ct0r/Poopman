@@ -672,7 +672,7 @@ func _start_alarm() -> void:
     phase = Phase.ALARM
     alarm_left = 3.0
     _clear_layer()
-    _set_scene("res://assets/hall.svg")
+    _set_scene("res://assets/file_00000000d3ac8212a1e1d67ee18d26b2.png")
     title_label.text = "!!!  ТРЕВОГА  !!!"
     timer_label.text = "3.0"
     status_label.text = "ТАПНИ ПО ЭКРАНУ, ЧТОБЫ РВАНУТЬ В ТУАЛЕТ"
@@ -858,7 +858,7 @@ func _clean_scrub(point: Vector2) -> void:
 func _cycle_complete() -> void:
     cycle += 1
     _clear_layer()
-    _set_scene("res://assets/file_00000000e2fc82128ab83df002a605b3.png" if ResourceLoader.exists("res://assets/file_00000000e2fc82128ab83df002a605b3.png") else "res://assets/hall.svg")
+    _set_scene("res://assets/file_00000000d3ac8212a1e1d67ee18d26b2.png" if ResourceLoader.exists("res://assets/file_00000000d3ac8212a1e1d67ee18d26b2.png") else "res://assets/file_00000000d3ac8212a1e1d67ee18d26b2.png")
     title_label.text = "ЦИКЛ ПРОЙДЕН"
     timer_label.text = "ДЕНЬ %02d" % cycle
     status_label.text = "Возвращаемся к холодильнику."
@@ -867,7 +867,7 @@ func _cycle_complete() -> void:
 func _game_over(reason: String) -> void:
     phase = Phase.GAME_OVER
     _clear_layer()
-    _set_scene("res://assets/hall.svg")
+    _set_scene("res://assets/file_00000000d3ac8212a1e1d67ee18d26b2.png")
     title_label.text = "GAME OVER"
     timer_label.text = "ЦИКЛ %02d" % cycle
     status_label.text = reason
