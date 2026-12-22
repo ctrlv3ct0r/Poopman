@@ -665,15 +665,6 @@ func _animate_news_entry() -> void:
     t.tween_property(card, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
-    if feed_column == null or feed_column.get_child_count() == 0:
-        return
-    var card: Control = feed_column.get_child(0)
-    card.modulate.a = 0.0
-    card.position.x = 38.0
-    var t := create_tween().set_parallel(true)
-    t.tween_property(card, "modulate:a", 1.0, 0.22)
-    t.tween_property(card, "position:x", 0.0, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-
 func _append_news_card() -> void:
     if feed_column == null:
         return
