@@ -413,9 +413,27 @@ func _show_eat() -> void:
         var captured_food_id := food_id
         var captured_slot := slot
         hot.toggled.connect(func(on: bool): _toggle_food(captured_food_id, on, captured_slot))
+        var aura := Panel.new()
+        aura.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        aura.visible = false
+        var aura_style := StyleBoxFlat.new()
+        aura_style.bg_color = Color(1.0, 0.76, 0.24, 0.12)
+        aura_style.border_width_left = 4
+        aura_style.border_width_right = 4
+        aura_style.border_width_top = 4
+        aura_style.border_width_bottom = 4
+        aura_style.border_color = Color("#ffd36e")
+        aura_style.corner_radius_top_left = 10
+        aura_style.corner_radius_top_right = 10
+        aura_style.corner_radius_bottom_left = 10
+        aura_style.corner_radius_bottom_right = 10
+        aura.add_theme_stylebox_override("panel", aura_style)
+        hot.add_child(aura)
         action_layer.add_child(hot)
         food_hotspots.append(hot)
         food_button_ids.append(food_id)
+        food_auras.append(aura)
     _make_button("СЪЕСТЬ ВЫБРАННОЕ", Rect2(62, 820, 416, 62), _eat_food, true)
 
 
@@ -538,6 +556,12 @@ func _toggle_food(index: int, on: bool, slot: int = -1) -> void:
         return
     else:
         selected_food.erase(index)
+    if slot >= 0 and slot < food_auras.size() and is_instance_valid(food_auras[slot]):
+        food_auras[slot].visible = on
+        if on:
+            food_auras[slot].scale = Vector2(0.96, 0.96)
+            var aura_tween := create_tween()
+            aura_tween.tween_property(food_auras[slot], "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     status_label.text = "Выбрано %d/5 • нажми «СЪЕСТЬ ВЫБРАННОЕ»" % selected_food.size()
 
 func _eat_food() -> void:
@@ -877,6 +901,14 @@ func _choose_tool(tool: String, tool_key: String) -> void:
         dirty_path = "res://assets/clean2.webp"
     _set_scene("res://assets/toilet_pov.svg")
     _add_dirt_overlay(tool_key)
+    clean_cursor = TextureRect.new()
+    clean_cursor.texture = ResourceLoader.load("res://assets/clean_cursor_%s.svg" % tool_key) as Texture2D
+    clean_cursor.size = Vector2(58, 58)
+    clean_cursor.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    clean_cursor.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    clean_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    clean_cursor.visible = false
+    action_layer.add_child(clean_cursor)
     title_label.text = "CLEAN  /  " + tool.to_upper()
     timer_label.text = "ЧИСТОТА  0%"
     var instruction := "Проводи пальцем по пятнам, чтобы убрать их."
@@ -894,7 +926,7 @@ func _choose_tool(tool: String, tool_key: String) -> void:
     _make_button("СМЕНИТЬ ИНСТРУМЕНТ", Rect2(70, 870, 400, 58), _show_cleaning)
 
 func _erase_dirt(point: Vector2, radius: float) -> int:
-    if dirt_image == null or dirt_canvas == null or clean_source_image == null:
+    if dirt_image == null or dirt_canvas == null:
         return 0
     var w := dirt_image.get_width()
     var h := dirt_image.get_height()
@@ -935,6 +967,10 @@ func _clean_scrub(point: Vector2) -> void:
             radius = 30.0
         "fork":
             radius = 14.0
+    var local_point := get_global_transform_with_canvas().affine_inverse() * point
+    if is_instance_valid(clean_cursor):
+        clean_cursor.position = local_point - clean_cursor.size * 0.5
+        clean_cursor.visible = true
     var removed := _erase_dirt(point, radius)
     if removed > 0:
         clean_progress = float(dirt_removed_pixels) / float(maxi(dirt_total_pixels, 1))
