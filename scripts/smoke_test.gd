@@ -107,7 +107,7 @@ func _run_smoke_test() -> void:
         if not ResourceLoader.exists("res://assets/clean_cursor_%s.svg" % tool_key):
             _fail("missing CLEAN tool cursor: " + tool_key)
             return
-    game.call("_choose_tool", "Зубная щётка", "toothbrush")
+    game.call("_choose_tool", "Ёршик", "toilet_brush")
     if int(game.get("dirt_total_pixels")) < 100:
         _fail("CLEAN stain layer is empty")
         return
@@ -115,9 +115,16 @@ func _run_smoke_test() -> void:
     if int(game.get("dirt_removed_pixels")) <= 0:
         _fail("CLEAN finger scrub did not remove stain pixels")
         return
-    game.call("_cycle_complete")
+    # Sweep a grid across the bowl; the real completion threshold must be reachable.
+    for y in range(520, 756, 28):
+        for x in range(95, 446, 28):
+            game.call("_clean_scrub", Vector2(x, y))
+            if int(game.get("phase")) == 6:
+                break
+        if int(game.get("phase")) == 6:
+            break
     if int(game.get("phase")) != 6 or str(game.get("clean_tool")) != "":
-        _fail("CLEAN completion did not leave cleaning input state")
+        _fail("CLEAN finger scrubbing could not complete the stain layer")
         return
 
     print("SMOKE TEST PASSED: EAT selection, phone feed, 53k news variants, ALARM, TOILET, CLEAN scrub and completion")
