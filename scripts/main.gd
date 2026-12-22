@@ -909,7 +909,7 @@ func _add_dirt_overlay(tool_key: String) -> void:
     dirt_total_pixels = 0
     for y in range(dirt_image.get_height()):
         for x in range(dirt_image.get_width()):
-            if dirt_image.get_pixel(x, y).a > 0.05:
+            if dirt_image.get_pixel(x, y).a > 0.5:
                 dirt_total_pixels += 1
     if dirt_total_pixels < 100:
         push_error("CLEAN: stain overlay is empty")
