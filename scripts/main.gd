@@ -620,7 +620,6 @@ func _show_wait() -> void:
     title_label.text = "POOPMAN  /  ЛЕНТА"
     timer_label.text = "ЛИСТАЙ • %02d сек" % wait_total
     status_label.text = "Свайп вверх — далее • вниз — назад"
-    # A straight, clipped viewport: every feed pixel stays inside the screen frame.
     feed_viewport = Control.new()
     feed_viewport.position = Vector2(18, 145)
     feed_viewport.size = Vector2(504, 690)
@@ -642,47 +641,6 @@ func _show_wait() -> void:
     feed_viewport.add_child(feed_column)
     feed_count = feed_history_index + 1
     _render_news_story(feed_history[feed_history_index])
-
-
-    phase = Phase.WAIT
-    wait_left = float(wait_total)
-    feed_count = 0
-    feed_history.clear()
-    # Seed a short back-stack so the first downward swipe really goes backward.
-    for i in range(3):
-        feed_history.append(news.next_story())
-    feed_history_index = feed_history.size() - 1
-    feed_auto_left = 0.0
-    _clear_layer()
-    _set_scene("res://assets/wait.png" if ResourceLoader.exists("res://assets/wait.png") else "res://assets/sofa_pov.svg")
-    title_label.text = "POOPMAN  /  ЛЕНТА"
-    timer_label.text = "ЛИСТАЙ • %02d сек" % wait_total
-    status_label.text = "Свайп вверх — далее • вниз — назад"
-    # The card is deliberately narrower than the glass; clipping happens inside the tilted phone.
-    var phone := Control.new()
-    phone.position = Vector2(151, 188)
-    phone.size = Vector2(276, 578)
-    phone.pivot_offset = phone.size * 0.5
-    phone.rotation_degrees = -5.5
-    phone.clip_contents = true
-    phone.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    action_layer.add_child(phone)
-    var feed_header := Label.new()
-    feed_header.position = Vector2(12, 8)
-    feed_header.size = Vector2(245, 26)
-    feed_header.text = "ЛЕНТА  •  СЕГОДНЯ"
-    feed_header.add_theme_font_size_override("font_size", 14)
-    feed_header.add_theme_color_override("font_color", Color("#e8edf4"))
-    phone.add_child(feed_header)
-    feed_column = VBoxContainer.new()
-    feed_column.position = Vector2(10, 40)
-    feed_column.size = Vector2(250, 520)
-    feed_column.clip_contents = true
-    feed_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    phone.add_child(feed_column)
-    feed_count = feed_history_index + 1
-    _render_news_story(feed_history[feed_history_index])
-
 
 func _next_news_card(direction: int = 1) -> void:
     if phase != Phase.WAIT or feed_column == null:
