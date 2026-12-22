@@ -373,12 +373,12 @@ func _show_eat() -> void:
         aura.position = rect.position - Vector2(7, 7)
         aura.size = rect.size + Vector2(14, 14)
         var aura_style := StyleBoxFlat.new()
-        aura_style.bg_color = Color(1.0, 0.68, 0.12, 0.0)
+        aura_style.bg_color = Color(1.0, 0.58, 0.06, 0.10)
         aura_style.border_color = Color("#ffd45c")
         aura_style.set_border_width_all(3)
-        aura_style.set_corner_radius_all(32)
-        aura_style.shadow_color = Color(1.0, 0.58, 0.08, 0.0)
-        aura_style.shadow_size = 0
+        aura_style.set_corner_radius_all(int(minf(rect.size.x, rect.size.y) * 0.48))
+        aura_style.shadow_color = Color(1.0, 0.58, 0.08, 0.88)
+        aura_style.shadow_size = 12
         aura.add_theme_stylebox_override("panel", aura_style)
         aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
         aura.visible = false
