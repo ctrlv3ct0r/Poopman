@@ -1,6 +1,7 @@
 extends Control
 
 const NewsGeneratorScript = preload("res://scripts/news_generator.gd")
+const NewsIllustrationScript = preload("res://scripts/scene_art.gd")
 enum Phase { EAT, WAIT, ALARM, TOILET, CLEAN, GAME_OVER }
 const FOOD := ["Молоко", "Огурцы", "Кофе", "Чернослив", "Банан", "Рис", "Овсянка", "Сыр", "Жирное мясо", "Газировка", "Бобовые", "Острый перец", "Кефир", "Пицца", "Яблоко", "Йогурт"]
 # Per-background hit regions: x, y, width, height, food ID (540x960 logical canvas).
@@ -705,13 +706,38 @@ func _render_news_story(story: Dictionary) -> void:
 
     var headline := Label.new()
     headline.position = Vector2(10, 34)
-    headline.size = Vector2(250, 116)
+    headline.size = Vector2(180, 116)
     headline.text = str(story.headline)
     headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    headline.add_theme_font_size_override("font_size", 15)
+    headline.add_theme_font_size_override("font_size", 14)
     headline.add_theme_color_override("font_color", Color("#f2f4f7"))
     headline.add_theme_constant_override("line_spacing", 2)
     card.add_child(headline)
+
+    var illustration_frame := Panel.new()
+    illustration_frame.position = Vector2(198, 42)
+    illustration_frame.size = Vector2(60, 64)
+    illustration_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var illustration_style := StyleBoxFlat.new()
+    illustration_style.bg_color = Color("#263646")
+    illustration_style.corner_radius_top_left = 7
+    illustration_style.corner_radius_top_right = 7
+    illustration_style.corner_radius_bottom_left = 7
+    illustration_style.corner_radius_bottom_right = 7
+    illustration_frame.add_theme_stylebox_override("panel", illustration_style)
+    card.add_child(illustration_frame)
+    var illustration = NewsIllustrationScript.new()
+    illustration.position = Vector2(202, 46)
+    illustration.size = Vector2(52, 56)
+    illustration.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    match str(story.get("category", "")):
+        "ТЕХНОЛОГИИ": illustration.kind = "news_tech"
+        "НАУКА": illustration.kind = "news_science"
+        "ЭКОНОМИКА": illustration.kind = "news_economy"
+        "ТРАНСПОРТ": illustration.kind = "news_transport"
+        "КУЛЬТУРА": illustration.kind = "news_culture"
+        _: illustration.kind = "news_city"
+    card.add_child(illustration)
 
     var separator := ColorRect.new()
     separator.position = Vector2(10, 158)
