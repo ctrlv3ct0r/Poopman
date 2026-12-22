@@ -279,10 +279,14 @@ func _clear_layer() -> void:
 func _set_scene(path: String) -> void:
     if scene_tween and scene_tween.is_running():
         scene_tween.kill()
-    var tex: Texture2D
-    # Decode the actual file bytes instead of relying on Godot's imported cache.
-    # Some image assets have a .png suffix but contain WebP data.
-    if FileAccess.file_exists(path):
+
+    # First use Godot's imported resource. This is the reliable path in exported
+    # Android PCKs: source files are not guaranteed to be readable with FileAccess.
+    var tex: Texture2D = ResourceLoader.load(path) as Texture2D
+
+    # A few legacy images have WebP bytes but a .png suffix. They cannot be
+    # imported by Godot's PNG importer, so decode those raw bytes as a fallback.
+    if tex == null and FileAccess.file_exists(path):
         var bytes := FileAccess.get_file_as_bytes(path)
         var decoded := Image.new()
         var load_error := ERR_FILE_UNRECOGNIZED
@@ -294,10 +298,15 @@ func _set_scene(path: String) -> void:
                 load_error = decoded.load_webp_from_buffer(bytes)
         if load_error == OK and not decoded.is_empty():
             tex = ImageTexture.create_from_image(decoded)
+
     if tex == null:
         push_error("SCENE BACKGROUND FAILED TO LOAD: " + path)
+        background.texture = null
+        background.visible = false
+        return
+
     background.texture = tex
-    background.visible = tex != null
+    background.visible = true
     background.position = Vector2.ZERO
     background.modulate = Color.WHITE
     background.scale = Vector2(1.035, 1.035)
