@@ -279,17 +279,20 @@ func _clear_layer() -> void:
 func _set_scene(path: String) -> void:
     if scene_tween and scene_tween.is_running():
         scene_tween.kill()
-    var tex := load(path) as Texture2D
-    # Some supplied clean*.png files are actually WebP payloads with a PNG suffix.
-    # Godot's extension-based importer can return null; decode the WebP bytes explicitly.
-    if tex == null and FileAccess.file_exists(path):
+    var tex: Texture2D
+    if FileAccess.file_exists(path):
         var bytes := FileAccess.get_file_as_bytes(path)
-        var decoded := Image.new()
+        # Detect by file signature first: several .png assets are actually WebP files.
         if bytes.size() > 12 and bytes.slice(0, 4).get_string_from_ascii() == "RIFF":
+            var decoded := Image.new()
             if decoded.load_webp_from_buffer(bytes) == OK:
                 tex = ImageTexture.create_from_image(decoded)
-        elif decoded.load_png_from_buffer(bytes) == OK:
-            tex = ImageTexture.create_from_image(decoded)
+        else:
+            tex = load(path) as Texture2D
+            if tex == null:
+                var decoded := Image.new()
+                if decoded.load_png_from_buffer(bytes) == OK:
+                    tex = ImageTexture.create_from_image(decoded)
     background.texture = tex
     background.modulate.a = 0.72
     background.scale = Vector2(1.035, 1.035)
