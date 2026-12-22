@@ -177,16 +177,18 @@ func _input(event: InputEvent) -> void:
             if event.pressed:
                 _clean_scrub(event.position)
         elif event is InputEventScreenDrag and clean_swipe_active:
+            var previous_point := clean_last_point
             clean_last_point = event.position
-            _clean_scrub(event.position)
+            _clean_scrub_segment(previous_point, event.position)
         elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
             clean_swipe_active = event.pressed
             clean_last_point = event.position
             if event.pressed:
                 _clean_scrub(event.position)
         elif event is InputEventMouseMotion and clean_swipe_active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+            var previous_point := clean_last_point
             clean_last_point = event.position
-            _clean_scrub(event.position)
+            _clean_scrub_segment(previous_point, event.position)
         return
 
     # News navigation is limited to gestures that begin and end inside the
@@ -976,6 +978,13 @@ func _erase_dirt(point: Vector2, radius: float) -> int:
         dirt_removed_pixels += removed
         dirt_texture.update(dirt_image)
     return removed
+
+
+func _clean_scrub_segment(from_point: Vector2, to_point: Vector2) -> void:
+    var distance := from_point.distance_to(to_point)
+    var steps := maxi(1, int(ceil(distance / 8.0)))
+    for i in range(1, steps + 1):
+        _clean_scrub(from_point.lerp(to_point, float(i) / float(steps)))
 
 
 func _clean_scrub(point: Vector2) -> void:
