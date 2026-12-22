@@ -83,8 +83,8 @@ func _run_smoke_test() -> void:
         _fail("ALARM -> TOILET transition")
         return
     var toilet_texture: Texture2D = game.get("background").texture
-    if toilet_texture == null or not toilet_texture.resource_path.contains("toilet_pov"):
-        _fail("TOILET is not using its own toilet POV background")
+    if toilet_texture == null or not toilet_texture.resource_path.contains("poop.png"):
+        _fail("TOILET is not using the dedicated poop.png first-person background")
         return
     if game.get("poop_button") == null or game.get("dirt_total_pixels") != 0:
         _fail("TOILET button is missing or CLEAN dirt leaked into POOP")
@@ -94,6 +94,10 @@ func _run_smoke_test() -> void:
         game.call("_poop_press")
     if int(game.get("phase")) != 4:
         _fail("TOILET tap challenge did not enter CLEAN")
+        return
+    var clean_texture: Texture2D = game.get("background").texture
+    if clean_texture == null or not clean_texture.resource_path.contains("clean1.webp"):
+        _fail("CLEAN is not using its own clean1.webp background")
         return
 
     # Stage 4: CLEAN must have an actual transparent stain layer and erase pixels.
