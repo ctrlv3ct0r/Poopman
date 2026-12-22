@@ -167,14 +167,14 @@ func _ready() -> void:
     _show_eat()
 
 func _input(event: InputEvent) -> void:
+    # Cleaning uses continuous pointer movement; consume input here so it
+    # cannot also trigger the news-feed gesture handler.
     if phase == Phase.CLEAN and clean_tool != "":
         if event is InputEventScreenTouch:
+            clean_swipe_active = event.pressed
+            clean_last_point = event.position
             if event.pressed:
-                clean_swipe_active = true
-                clean_last_point = event.position
                 _clean_scrub(event.position)
-            else:
-                clean_swipe_active = false
         elif event is InputEventScreenDrag and clean_swipe_active:
             clean_last_point = event.position
             _clean_scrub(event.position)
@@ -187,9 +187,13 @@ func _input(event: InputEvent) -> void:
             clean_last_point = event.position
             _clean_scrub(event.position)
         return
+
+    # News navigation is limited to gestures that begin and end inside the
+    # clipped feed viewport. A gesture is handled exactly once on release.
     if phase != Phase.WAIT or not is_instance_valid(feed_viewport):
+        swipe_tracking = false
         return
-    var inside_start := feed_viewport.get_global_rect().has_point(swipe_start)
+
     if event is InputEventScreenTouch:
         if event.pressed:
             swipe_start = event.position
@@ -209,48 +213,6 @@ func _input(event: InputEvent) -> void:
             var inside_end := feed_viewport.get_global_rect().has_point(event.position)
             swipe_tracking = false
             if inside_end and absf(swipe_delta.y) > 42.0 and absf(swipe_delta.y) > absf(swipe_delta.x) * 1.15:
-                _next_news_card(1 if swipe_delta.y < 0.0 else -1)
-
-
-    if phase == Phase.CLEAN and clean_tool != "":
-        if event is InputEventScreenTouch:
-            if event.pressed:
-                clean_swipe_active = true
-                clean_last_point = event.position
-                _clean_scrub(event.position)
-            else:
-                clean_swipe_active = false
-        elif event is InputEventScreenDrag and clean_swipe_active:
-            clean_last_point = event.position
-            _clean_scrub(event.position)
-        elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-            clean_swipe_active = event.pressed
-            clean_last_point = event.position
-            if event.pressed:
-                _clean_scrub(event.position)
-        elif event is InputEventMouseMotion and clean_swipe_active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-            clean_last_point = event.position
-            _clean_scrub(event.position)
-        return
-    if phase != Phase.WAIT:
-        return
-    if event is InputEventScreenTouch:
-        if event.pressed:
-            swipe_start = event.position
-            swipe_tracking = true
-        elif swipe_tracking:
-            var swipe_delta: Vector2 = event.position - swipe_start
-            swipe_tracking = false
-            if absf(swipe_delta.y) > 48.0 and absf(swipe_delta.y) > absf(swipe_delta.x) * 1.15:
-                _next_news_card(1 if swipe_delta.y < 0.0 else -1)
-    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-        if event.pressed:
-            swipe_start = event.position
-            swipe_tracking = true
-        elif swipe_tracking:
-            var swipe_delta: Vector2 = event.position - swipe_start
-            swipe_tracking = false
-            if absf(swipe_delta.y) > 48.0 and absf(swipe_delta.y) > absf(swipe_delta.x) * 1.15:
                 _next_news_card(1 if swipe_delta.y < 0.0 else -1)
 
 func _process(delta: float) -> void:
