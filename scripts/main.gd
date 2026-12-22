@@ -803,8 +803,17 @@ func _enter_toilet() -> void:
         return
     phase = Phase.TOILET
     poop_taps = 0
+    clean_tool = ""
+    clean_tool_key = ""
+    dirt_total_pixels = 0
+    dirt_removed_pixels = 0
+    dirt_image = null
+    dirt_texture = null
+    dirt_canvas = null
+    clean_source_image = null
+    clean_cursor = null
     _clear_layer()
-    # POOP uses the toilet scene; CLEAN has its own separate stain layer.
+    # POOP uses its own first-person scene; CLEAN has a separate toilet close-up.
     _set_scene("res://assets/poop.png")
     title_label.text = "POOPMAN  /  СРОЧНО"
     timer_label.text = "0 / %d" % required_taps
