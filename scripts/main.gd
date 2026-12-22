@@ -582,22 +582,25 @@ func _show_wait() -> void:
     title_label.text = "POOPMAN  /  ЛЕНТА"
     timer_label.text = "ЛИСТАЙ • %02d сек" % wait_total
     status_label.text = "Свайп вверх — далее • вниз — назад"
+    # The photo is 468x833 and is stretched to the 540x960 game canvas.
+    # The visible glass area of the phone maps to this logical rectangle.
+    # Keep the entire feed inside the bezel; never lay cards over the sofa/photo.
     feed_viewport = Control.new()
-    feed_viewport.position = Vector2(18, 145)
-    feed_viewport.size = Vector2(504, 690)
+    feed_viewport.position = Vector2(158, 198)
+    feed_viewport.size = Vector2(286, 598)
     feed_viewport.clip_contents = true
     feed_viewport.mouse_filter = Control.MOUSE_FILTER_IGNORE
     action_layer.add_child(feed_viewport)
     var feed_header := Label.new()
-    feed_header.position = Vector2(12, 8)
-    feed_header.size = Vector2(480, 26)
+    feed_header.position = Vector2(7, 5)
+    feed_header.size = Vector2(272, 22)
     feed_header.text = "ЛЕНТА  •  СЕГОДНЯ"
-    feed_header.add_theme_font_size_override("font_size", 14)
+    feed_header.add_theme_font_size_override("font_size", 11)
     feed_header.add_theme_color_override("font_color", Color("#e8edf4"))
     feed_viewport.add_child(feed_header)
     feed_column = VBoxContainer.new()
-    feed_column.position = Vector2(8, 40)
-    feed_column.size = Vector2(488, 640)
+    feed_column.position = Vector2(5, 29)
+    feed_column.size = Vector2(276, 562)
     feed_column.clip_contents = true
     feed_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
     feed_viewport.add_child(feed_column)
@@ -647,71 +650,71 @@ func _append_previous_news_card() -> void:
 func _render_news_story(story: Dictionary) -> void:
     var card := Panel.new()
     card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    card.custom_minimum_size = Vector2(488, 620)
-    card.size = Vector2(488, 620)
+    card.custom_minimum_size = Vector2(270, 548)
+    card.size = Vector2(270, 548)
     card.clip_contents = true
     var style := StyleBoxFlat.new()
     style.bg_color = Color("#18212c")
-    style.bg_color.a = 0.97
-    style.corner_radius_top_left = 12
-    style.corner_radius_top_right = 12
-    style.corner_radius_bottom_left = 12
-    style.corner_radius_bottom_right = 12
+    style.bg_color.a = 0.98
+    style.corner_radius_top_left = 9
+    style.corner_radius_top_right = 9
+    style.corner_radius_bottom_left = 9
+    style.corner_radius_bottom_right = 9
     style.border_width_bottom = 2
     style.border_color = Color("#394655")
     card.add_theme_stylebox_override("panel", style)
     feed_column.add_child(card)
 
     var category := Label.new()
-    category.position = Vector2(14, 14)
-    category.size = Vector2(460, 24)
-    category.text = str(story.category).to_upper() + "   •   " + str(story.date)
-    category.add_theme_font_size_override("font_size", 12)
+    category.position = Vector2(10, 10)
+    category.size = Vector2(250, 18)
+    category.text = str(story.category).to_upper() + "  •  " + str(story.date)
+    category.add_theme_font_size_override("font_size", 10)
     category.add_theme_color_override("font_color", Color("#ffad78"))
     category.clip_text = true
     card.add_child(category)
 
     var headline := Label.new()
-    headline.position = Vector2(14, 48)
-    headline.size = Vector2(460, 150)
+    headline.position = Vector2(10, 34)
+    headline.size = Vector2(250, 116)
     headline.text = str(story.headline)
     headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    headline.add_theme_font_size_override("font_size", 20)
+    headline.add_theme_font_size_override("font_size", 15)
     headline.add_theme_color_override("font_color", Color("#f2f4f7"))
-    headline.add_theme_constant_override("line_spacing", 3)
+    headline.add_theme_constant_override("line_spacing", 2)
     card.add_child(headline)
 
     var separator := ColorRect.new()
-    separator.position = Vector2(14, 210)
-    separator.size = Vector2(460, 2)
+    separator.position = Vector2(10, 158)
+    separator.size = Vector2(250, 2)
     separator.color = Color("#465260")
     separator.mouse_filter = Control.MOUSE_FILTER_IGNORE
     card.add_child(separator)
 
     var body := Label.new()
-    body.position = Vector2(14, 230)
-    body.size = Vector2(460, 300)
+    body.position = Vector2(10, 174)
+    body.size = Vector2(250, 286)
     body.text = str(story.body)
     body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    body.add_theme_font_size_override("font_size", 16)
+    body.add_theme_font_size_override("font_size", 12)
     body.add_theme_color_override("font_color", Color("#cbd3dc"))
-    body.add_theme_constant_override("line_spacing", 4)
+    body.add_theme_constant_override("line_spacing", 3)
     card.add_child(body)
 
     var footer := Label.new()
-    footer.position = Vector2(14, 548)
-    footer.size = Vector2(460, 22)
-    footer.text = str(story.source) + "   •   " + str(story.tag)
-    footer.add_theme_font_size_override("font_size", 12)
+    footer.position = Vector2(10, 492)
+    footer.size = Vector2(250, 18)
+    footer.text = str(story.source) + "  •  " + str(story.tag)
+    footer.add_theme_font_size_override("font_size", 9)
     footer.add_theme_color_override("font_color", Color("#9aa7b5"))
     footer.clip_text = true
     card.add_child(footer)
 
     var counter := Label.new()
-    counter.position = Vector2(14, 584)
-    counter.size = Vector2(460, 20)
+    counter.position = Vector2(10, 520)
+    counter.size = Vector2(250, 16)
     counter.text = "НОВОСТЬ №%d  •  СВАЙП" % feed_count
-    counter.add_theme_font_size_override("font_size", 11)
+    counter.add_theme_font_size_override("font_size", 9)
     counter.add_theme_color_override("font_color", Color("#ffad78"))
     card.add_child(counter)
 
