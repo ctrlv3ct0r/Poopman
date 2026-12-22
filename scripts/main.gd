@@ -4,7 +4,7 @@ const NewsGeneratorScript = preload("res://scripts/news_generator.gd")
 enum Phase { EAT, WAIT, ALARM, TOILET, CLEAN, GAME_OVER }
 const FOOD := ["Молоко", "Огурцы", "Кофе", "Чернослив", "Банан", "Рис", "Овсянка", "Сыр", "Жирное мясо", "Газировка", "Бобовые", "Острый перец", "Кефир", "Пицца", "Яблоко", "Йогурт"]
 const FOOD_POS := [Vector2(82, 226), Vector2(190, 226), Vector2(302, 226), Vector2(426, 226), Vector2(92, 365), Vector2(218, 365), Vector2(350, 365), Vector2(450, 365), Vector2(100, 520), Vector2(270, 520), Vector2(430, 520), Vector2(250, 700)]
-const EAT_BACKGROUNDS := ["eat.png", "eat1.png", "eat2.png", "eat4.png", "eat5.png", "eat6.png", "eat7.png", "eat8.png", "eat9.png", "eat10.png", "eat11.png"]
+const EAT_BACKGROUNDS := ["eat.png", "eat1.webp", "eat2.png", "eat4.png", "eat5.png", "eat6.png", "eat7.png", "eat8.png", "eat9.png", "eat10.png", "eat11.png"]
 const EAT_TEMPLATE_FOODS := [[0,8,7,1,13,10,9,15,3,14,12,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5]]
 var phase: Phase = Phase.EAT
 var selected_food: Array[int] = []
