@@ -52,10 +52,12 @@ func _run_smoke_test() -> void:
         _fail("WAIT must display exactly one news card")
         return
     game.call("_next_news_card", 1)
+    await process_frame
     if game.get("feed_history_index") != 3 or game.get("feed_column").get_child_count() != 1:
         _fail("WAIT swipe-up did not advance exactly one story")
         return
     game.call("_next_news_card", -1)
+    await process_frame
     if game.get("feed_history_index") != 2:
         _fail("WAIT swipe-down did not return to the previous story")
         return
