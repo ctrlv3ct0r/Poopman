@@ -3,8 +3,9 @@ extends Control
 const NewsGeneratorScript = preload("res://scripts/news_generator.gd")
 enum Phase { EAT, WAIT, ALARM, TOILET, CLEAN, GAME_OVER }
 const FOOD := ["Молоко", "Огурцы", "Кофе", "Чернослив", "Банан", "Рис", "Овсянка", "Сыр", "Жирное мясо", "Газировка", "Бобовые", "Острый перец", "Кефир", "Пицца", "Яблоко", "Йогурт"]
-const FOOD_POS := [Vector2(72, 280), Vector2(198, 280), Vector2(330, 280), Vector2(452, 280), Vector2(85, 580), Vector2(205, 580), Vector2(335, 580), Vector2(450, 580)]
-const FOOD_IDS := [0, 1, 2, 3, 4, 5, 6, 7]
+const FOOD_POS := [Vector2(82, 226), Vector2(190, 226), Vector2(302, 226), Vector2(426, 226), Vector2(92, 365), Vector2(218, 365), Vector2(350, 365), Vector2(450, 365), Vector2(100, 520), Vector2(270, 520), Vector2(430, 520), Vector2(250, 700)]
+const EAT_BACKGROUNDS := ["eat.png", "eat1.png", "eat2.png", "eat4.png", "eat5.png", "eat6.png", "eat7.png", "eat8.png", "eat9.png", "eat10.png", "eat11.png"]
+const EAT_TEMPLATE_FOODS := [[0,8,7,1,13,10,9,15,3,14,12,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5],[0,4,14,7,8,1,10,13,12,9,6,5]]
 var phase: Phase = Phase.EAT
 var selected_food: Array[int] = []
 var fridge_stock: Array[int] = []
@@ -229,88 +230,75 @@ func _show_eat() -> void:
     selected_food.clear()
     poop_taps = 0
     fridge_stock.clear()
-    # The fridge illustration is a fixed, readable set of eight real food objects.
-    # Keep visual objects and their hit areas mapped to the same product labels.
-    var pool: Array[int] = []
-    for i in range(FOOD.size()):
-        pool.append(i)
-    pool.shuffle()
-    for i in range(8):
-        fridge_stock.append(pool[i])
     _clear_layer()
-    _set_scene("res://assets/eat.png" if ResourceLoader.exists("res://assets/eat.png") else "res://assets/fridge_pov.svg")
+    var available_backgrounds: Array[String] = []
+    for filename in EAT_BACKGROUNDS:
+        if ResourceLoader.exists("res://assets/" + filename):
+            available_backgrounds.append(filename)
+    var chosen_background := "eat.png"
+    if not available_backgrounds.is_empty():
+        var previous := str(get_meta("last_eat_background", ""))
+        var choices := available_backgrounds.duplicate()
+        if choices.size() > 1:
+            choices.erase(previous)
+        chosen_background = choices[rng.randi_range(0, choices.size() - 1)]
+        set_meta("last_eat_background", chosen_background)
+    var template_index := EAT_BACKGROUNDS.find(chosen_background)
+    if template_index < 0:
+        template_index = 0
+    var product_ids: Array = EAT_TEMPLATE_FOODS[template_index]
+    _set_scene("res://assets/" + chosen_background)
     title_label.text = "POOPMAN  /  ХОЛОДИЛЬНИК"
     timer_label.text = "ЦИКЛ %02d" % cycle
-    status_label.text = "Нажимай на продукты внутри холодильника • выбрано 0/5"
-    var use_photo_fridge: bool = ResourceLoader.exists("res://assets/eat.png")
-    for slot in range(8):
-        var food_id: int = fridge_stock[slot]
+    status_label.text = "Выбери до 5 продуктов • каждый выбор влияет на следующий этап"
+    for slot in range(FOOD_POS.size()):
+        var food_id: int = int(product_ids[slot])
+        fridge_stock.append(food_id)
         var pos: Vector2 = FOOD_POS[slot]
-        var sprite_path: String = "res://assets/sprites/" + str(FOOD_SPRITES[food_id]) + ".svg" if food_id < FOOD_SPRITES.size() else ""
-        var aura := TextureRect.new()
-        if not use_photo_fridge and ResourceLoader.exists("res://assets/sprites/aura.svg"):
-            aura.texture = load("res://assets/sprites/aura.svg")
-        aura.position = pos - Vector2(57, 62)
-        aura.size = Vector2(114, 124)
-        aura.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-        aura.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        var aura := Panel.new()
+        aura.position = pos - Vector2(43, 43)
+        aura.size = Vector2(86, 86)
+        var aura_style := StyleBoxFlat.new()
+        aura_style.bg_color = Color(1.0, 0.68, 0.12, 0.12)
+        aura_style.border_color = Color(1.0, 0.78, 0.28, 0.98)
+        aura_style.set_border_width_all(3)
+        aura_style.set_corner_radius_all(43)
+        aura_style.shadow_color = Color(1.0, 0.58, 0.08, 0.85)
+        aura_style.shadow_size = 24
+        aura.add_theme_stylebox_override("panel", aura_style)
         aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
         aura.visible = false
         action_layer.add_child(aura)
         food_auras.append(aura)
-        var food_sprite := TextureRect.new()
-        if not use_photo_fridge and ResourceLoader.exists(sprite_path):
-            food_sprite.texture = load(sprite_path)
-        food_sprite.position = pos - Vector2(43, 48)
-        food_sprite.size = Vector2(86, 96)
-        food_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-        food_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-        food_sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        if food_sprite.texture != null:
-            action_layer.add_child(food_sprite)
-        food_sprites.append(food_sprite)
         var hot := Button.new()
-        hot.position = pos - Vector2(61, 76)
-        hot.size = Vector2(122, 152)
+        hot.position = pos - Vector2(48, 54)
+        hot.size = Vector2(96, 108)
         hot.text = ""
         hot.flat = true
         hot.toggle_mode = true
         hot.focus_mode = Control.FOCUS_NONE
         var clear := StyleBoxFlat.new()
         clear.bg_color = Color(1, 0.83, 0.25, 0.0)
-        clear.border_width_left = 0
-        clear.border_width_right = 0
-        clear.border_width_top = 0
-        clear.border_width_bottom = 0
+        clear.set_border_width_all(0)
         hot.add_theme_stylebox_override("normal", clear)
-        var selected := clear.duplicate()
-        selected.bg_color = Color(1, 0.72, 0.12, 0.18)
-        selected.border_width_left = 4
-        selected.border_width_right = 4
-        selected.border_width_top = 4
-        selected.border_width_bottom = 4
-        selected.border_color = Color("#ffe28a")
-        selected.shadow_color = Color(1.0, 0.58, 0.08, 0.95)
-        selected.shadow_size = 22
-        selected.shadow_offset = Vector2.ZERO
-        hot.add_theme_stylebox_override("pressed", selected)
+        hot.add_theme_stylebox_override("hover", clear)
+        hot.add_theme_stylebox_override("pressed", clear)
         hot.toggled.connect(func(on: bool): _toggle_food(food_id, on))
         action_layer.add_child(hot)
+        food_hotspots.append(hot)
+        food_button_ids.append(food_id)
         var food_tag := Label.new()
         food_tag.text = FOOD[food_id]
-        food_tag.position = Vector2(pos.x - 48, pos.y + 43)
-        food_tag.size = Vector2(96, 24)
+        food_tag.position = Vector2(pos.x - 48, pos.y + 38)
+        food_tag.size = Vector2(96, 20)
         food_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        food_tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-        food_tag.add_theme_font_size_override("font_size", 12)
+        food_tag.add_theme_font_size_override("font_size", 10)
         food_tag.add_theme_color_override("font_color", Color("#fff4df"))
         food_tag.add_theme_color_override("font_shadow_color", Color("#171014"))
         food_tag.add_theme_constant_override("shadow_offset_x", 1)
         food_tag.add_theme_constant_override("shadow_offset_y", 1)
         food_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
         action_layer.add_child(food_tag)
-        food_hotspots.append(hot)
-        food_button_ids.append(food_id)
     _make_button("СЪЕСТЬ ВЫБРАННОЕ", Rect2(62, 820, 416, 62), _eat_food, true)
 
 func _toggle_food(index: int, on: bool) -> void:
@@ -339,9 +327,9 @@ func _eat_food() -> void:
         return
     chosen_food = selected_food.duplicate()
     var combo := _combo_level()
-    wait_total = clampi(8 + combo * 2 + rng.randi_range(-2, 3), 6, 22)
-    feed_interval = clampf(3.8 - float(combo) * 0.42, 1.25, 3.8)
-    required_taps = clampi(35 - combo * 4 + rng.randi_range(-2, 2), 7, 35)
+    wait_total = clampi(8 + combo + rng.randi_range(-2, 3), 6, 22)
+    feed_interval = clampf(3.8 - float(combo) * 0.22, 1.5, 3.8)
+    required_taps = clampi(35 - combo * 2 + rng.randi_range(-2, 2), 12, 35)
     _show_wait()
 
 func _combo_level() -> int:
@@ -350,14 +338,17 @@ func _combo_level() -> int:
         s[f] = true
     var score := 0
     if s.has(0) and s.has(1): score += 6
-    if s.has(0) and s.has(2): score += 3
-    if s.has(3) and s.has(0): score += 5
-    if s.has(2) and s.has(8): score += 4
-    if s.has(9) and s.has(10): score += 3
+    if s.has(0) and s.has(12): score += 2
     if s.has(3) and s.has(12): score += 5
+    if s.has(2) and s.has(8): score += 4
+    if s.has(9) and s.has(10): score += 4
+    if s.has(11) and s.has(8): score += 4
+    if s.has(13) and s.has(9): score += 3
+    if s.has(1) and s.has(13): score += 2
     if s.has(5) and s.has(4): score -= 2
     if s.has(6) and s.has(4): score -= 2
-    return clampi(score, 0, 6)
+    if s.has(7) and s.has(6): score -= 1
+    return clampi(score, 0, 10)
 
 func _show_wait() -> void:
     phase = Phase.WAIT
