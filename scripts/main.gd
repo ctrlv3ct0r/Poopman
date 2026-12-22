@@ -177,18 +177,18 @@ func _input(event: InputEvent) -> void:
             if event.pressed:
                 _clean_scrub(event.position)
         elif event is InputEventScreenDrag and clean_swipe_active:
-            var previous_point := clean_last_point
+            var previous_touch_point := clean_last_point
             clean_last_point = event.position
-            _clean_scrub_segment(previous_point, event.position)
+            _clean_scrub_segment(previous_touch_point, event.position)
         elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
             clean_swipe_active = event.pressed
             clean_last_point = event.position
             if event.pressed:
                 _clean_scrub(event.position)
         elif event is InputEventMouseMotion and clean_swipe_active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-            var previous_point := clean_last_point
+            var previous_mouse_point := clean_last_point
             clean_last_point = event.position
-            _clean_scrub_segment(previous_point, event.position)
+            _clean_scrub_segment(previous_mouse_point, event.position)
         return
 
     # News navigation is limited to gestures that begin and end inside the
