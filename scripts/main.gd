@@ -565,7 +565,7 @@ func _show_wait() -> void:
     _set_scene("res://assets/wait.png" if ResourceLoader.exists("res://assets/wait.png") else "res://assets/sofa_pov.svg")
     title_label.text = "POOPMAN  /  ЛЕНТА"
     timer_label.text = "ЛИСТАЙ • %02d сек" % wait_total
-    status_label.text = "Свайп вверх — следующая новость"
+    status_label.text = "Свайп вверх — далее • вниз — назад"
     # Bounds align the UI to the actual glass display in the 468x832 source photo.
     var phone := Control.new()
     phone.position = Vector2(145, 190)
