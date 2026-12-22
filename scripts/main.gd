@@ -18,6 +18,7 @@ const EAT_HOTSPOTS := [
     [[80,170,105,180,0],[190,220,110,100,4],[310,220,105,100,14],[430,190,95,140,1],[100,370,140,110,5],[250,370,150,110,8],[410,370,105,110,6],[100,530,120,110,1],[250,530,140,110,13],[410,530,100,110,9],[110,710,150,100,6],[390,710,140,100,10]]
 ]
 const EAT_BACKGROUNDS := ["eat.png", "eat1.webp", "eat2.png", "eat4.png", "eat5.png", "eat6.png", "eat7.png", "eat8.png", "eat9.png", "eat10.png", "eat11.png"]
+const FOOD_SPRITES := ["milk", "pickles", "coffee", "prunes", "banana", "rice", "oatmeal", "cheese"]
 const EAT_ITEM_MAP := {
     "eat.png": [
         [Vector2(116, 238), Vector2(72, 170), 0], [Vector2(235, 265), Vector2(128, 120), 8],
@@ -133,7 +134,6 @@ var food_hotspots: Array[Button] = []
 var food_button_ids: Array[int] = []
 var food_sprites: Array[TextureRect] = []
 var food_auras: Array[Panel] = []
-const FOOD_SPRITES := ["milk", "pickles", "coffee", "prunes", "banana", "rice", "oatmeal", "cheese"]
 var rng := RandomNumberGenerator.new()
 var feed_count := 0
 var feed_auto_left := 0.0
